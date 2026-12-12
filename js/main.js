@@ -2,7 +2,7 @@
 
 // Lien de la présentation Canva (Partager → Intégrer → lien qui finit par "?embed").
 // Exemple : 'https://www.canva.com/design/XXXXXXX/view?embed'
-const CANVA_URL = 'https://canva.link/9c2txpk5glr7g6j';
+const CANVA_URL = 'https://canva.link/gnm809bao30zvyv';
 
 const DURATION = 10 * 60 * 1000; // 10 minutes
 const CO2_PER_HOUR = 36;         // g de CO₂ par heure de vidéo/scroll (AIE, moyenne mondiale)
