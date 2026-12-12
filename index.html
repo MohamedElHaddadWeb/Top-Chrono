@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10:00 · Top Chrono</title>
+  <meta name="description" content="Ce qui se passe dans le monde en 10 minutes : climat, pollution, impact invisible du numérique.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="locked">
+
+  <!-- ========== SCÈNE 0 + 1 : intro et chrono de départ ========== -->
+  <section id="hero" class="hero">
+    <svg class="globe" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="96"/>
+      <ellipse cx="100" cy="100" rx="96" ry="32"/>
+      <ellipse cx="100" cy="100" rx="96" ry="64"/>
+      <g class="globe-spin">
+        <ellipse cx="100" cy="100" rx="32" ry="96"/>
+        <ellipse cx="100" cy="100" rx="64" ry="96"/>
+      </g>
+    </svg>
+    <p id="typewriter" class="kicker" aria-label="Chaque minute, le monde change."></p>
+    <h1 id="bigClock" class="big-clock">10:00</h1>
+    <p class="hero-sub">Que se passe-t-il dans le monde en 10 minutes ?</p>
+    <button id="startBtn" class="btn-start" type="button">Lancer les 10 minutes</button>
+  </section>
+
+  <!-- ========== Barre du haut : sablier + chrono ========== -->
+  <header id="topbar" class="topbar" aria-hidden="true">
+    <div class="topbar-inner">
+      <div class="timer">
+        <svg class="hourglass" viewBox="0 0 24 40" aria-hidden="true">
+          <polygon class="hg-frame" points="2,3 22,3 12,20 22,37 2,37 12,20"/>
+          <polygon id="sandTop" class="hg-sand" points=""/>
+          <polygon id="sandBottom" class="hg-sand" points=""/>
+          <line id="sandStream" class="hg-stream" x1="12" y1="20" x2="12" y2="20"/>
+        </svg>
+        <div>
+          <div id="clock" class="clock">10:00</div>
+          <div id="clockWords" class="clock-words">10 min 0 s restantes</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Sections">
+        <a href="#canva" data-section="canva">Présentation</a>
+        <a href="#direct" data-section="direct">En direct</a>
+        <a href="#scroll" data-section="scroll">Ton scroll</a>
+        <a href="#banquise" data-section="banquise">Banquise</a>
+        <a href="#fin" data-section="fin">Fin</a>
+      </nav>
+      <div class="controls">
+        <button id="pauseBtn" type="button">Pause</button>
+        <button id="speedBtn" type="button" title="Accélère le chrono pour tester">Démo ×20</button>
+        <button id="resetBtn" type="button" class="muted">Réinitialiser</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="content">
+
+    <!-- ========== SCÈNE 2 : présentation Canva ========== -->
+    <section id="canva" class="section wrap" data-color="#7CC4FA">
+      <div class="section-head">
+        <h2>Ce que l'on ne voit pas</h2>
+        <span class="arrival" data-arrival="canva"></span>
+      </div>
+      <div id="canvaBox" class="canva-box">
+        <!-- La présentation Canva s'affiche ici : il suffit de mettre son lien dans js/main.js (CANVA_URL). -->
+        <div class="canva-placeholder">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#7CC4FA" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M10 8.5v5l4-2.5z"/></svg>
+          <strong>Ta présentation Canva ici</strong>
+          <span>Colle le lien d'intégration Canva dans <code>js/main.js</code></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SCÈNE 3 : compteurs en direct ========== -->
+    <section id="direct" class="section wrap" data-color="#FF8A3D">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow orange">En direct</p>
+          <h2>Depuis que tu as lancé le chrono…</h2>
+        </div>
+        <span class="arrival" data-arrival="direct"></span>
+      </div>
+      <div id="counters" class="counters"></div>
+    </section>
+
+    <!-- ========== SCÈNE 4 : calculateur du scroll ========== -->
+    <section id="scroll" class="section light" data-color="#B69CFF">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow violet">L'impact invisible du numérique</p>
+            <h2>Et toi, combien tu scrolles ?</h2>
+            <p class="lead">1 heure de scroll ≈ 36 g de CO₂. Ajoute les personnes du public et leur temps de scroll moyen par jour.</p>
+          </div>
+          <span class="arrival" data-arrival="scroll"></span>
+        </div>
+
+        <div class="toolbar">
+          <button id="addPerson" type="button" class="btn-dark">+ Ajouter une personne</button>
+          <button id="addFive" type="button" class="btn-light">+5 personnes</button>
+          <button id="clearPeople" type="button" class="btn-light danger">Tout effacer</button>
+          <span class="spacer"></span>
+          <span class="toolbar-label">Afficher par :</span>
+          <div class="periods" role="group" aria-label="Période">
+            <button type="button" data-period="jour">Jour</button>
+            <button type="button" data-period="semaine">Semaine</button>
+            <button type="button" data-period="an" class="active">An</button>
+          </div>
+        </div>
+
+        <div id="people" class="people"></div>
+        <p id="emptyPeople" class="empty" hidden>Aucune personne. Clique sur « Ajouter une personne ».</p>
+
+        <div class="results">
+          <div class="result-main">
+            <div id="resLabel" class="res-label"></div>
+            <div id="resTotal" class="res-total">0 g</div>
+            <div>de CO₂ émis en scrollant</div>
+            <div id="resHours" class="res-label"></div>
+          </div>
+          <div>
+            <div class="res-title">C'est l'équivalent de</div>
+            <ul id="equivs" class="res-list"></ul>
+          </div>
+          <div>
+            <div class="res-title">Avec ce temps, on aurait pu</div>
+            <ul id="instead" class="res-list green"></ul>
+          </div>
+        </div>
+        <p class="france">Si toute la France (68 millions d'habitants) scrollait comme ce groupe : <strong id="france">0 tonne</strong> de CO₂ par an.</p>
+      </div>
+    </section>
+
+    <!-- ========== SCÈNE 5 : banquise ========== -->
+    <section id="banquise" class="section" data-color="#CFEFFF">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow ice">Réchauffement climatique</p>
+            <h2>La glace ne nous attend pas</h2>
+          </div>
+          <span class="arrival" data-arrival="banquise"></span>
+        </div>
+        <div class="ice-layout">
+          <div class="ice-scene">
+            <svg id="iceSvg" viewBox="0 0 1000 420" role="img" aria-label="Une banquise qui se fragmente et tombe dans l'océan">
+              <circle cx="840" cy="80" r="34" fill="#FFB46B" opacity=".85"/>
+              <g id="chunks"></g>
+              <g id="cracks"></g>
+              <rect id="water" x="0" y="250" width="1000" height="200" fill="#123A63" opacity=".92"/>
+              <rect id="waterLine" x="0" y="250" width="1000" height="3" fill="#6FB6E8"/>
+            </svg>
+          </div>
+          <div class="collapse-box">
+            <div id="collapseBar" class="collapse-bar" aria-hidden="true"></div>
+            <div class="collapse-info">
+              <div>
+                <div class="small-muted">Le chrono s'écroule</div>
+                <div id="clock2" class="clock-big">10:00</div>
+              </div>
+              <div>
+                <div id="iceLost" class="ice-lost">0</div>
+                <div class="small-muted">tonnes de glace perdues depuis le début</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p id="iceLine" class="ice-line">La glace de mer réfléchit le soleil. Quand elle fond, l'océan sombre absorbe la chaleur, et la fonte s'accélère.</p>
+        <div class="ice-spacer" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- ========== SCÈNE 6 : fin ========== -->
+    <section id="fin" class="section end" data-color="#FF5A5A">
+      <div class="end-inner">
+        <span class="arrival" data-arrival="fin"></span>
+        <div id="clock3" class="end-clock">10:00</div>
+        <h2 id="endTitle">Pendant ce temps, dans le monde :</h2>
+        <div id="endCounters" class="end-counters"></div>
+        <p class="end-text">Réduire son temps d'écran, garder son téléphone plus longtemps, couper la lecture automatique : chaque minute compte.</p>
+        <button id="restartBtn" type="button" class="btn-ghost">Recommencer</button>
+        <p class="sources">Sources : Global Carbon Budget 2025 (CO₂ total 42,2 Gt/an) · NASA GRACE 2002-2025 (Groenland ≈ 264 Gt/an, Antarctique ≈ 135 Gt/an) · PNUE (≈ 11 Mt de plastique/an dans l'océan) · WRI Global Forest Watch 2024 (forêt tropicale primaire : ≈ 18 terrains de foot/min) · OMS (6,7 M de décès/an liés à la pollution de l'air) · ADEME Impact CO2 (voiture thermique 142 g CO₂e/km). Les compteurs ramènent ces moyennes annuelles à la seconde.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
