@@ -906,20 +906,70 @@ new IntersectionObserver((entries, obs) => {
   requestAnimationFrame(step);
 }, { threshold: 0.5 }).observe($('toxDeaths'));
 
-document.querySelectorAll('.flip').forEach((f) => f.addEventListener('click', () => {
-  f.classList.toggle('open');
-  if (f.classList.contains('open')) Sound.crack();
+document.querySelectorAll('.flip').forEach((f) => f.querySelectorAll('[data-vote]').forEach((btn) => btn.addEventListener('click', () => {
+  const ok = btn.dataset.vote === f.dataset.answer;
+  f.querySelector('.vf-res').textContent = ok ? '✔ Bonne réponse' : '✘ Raté';
+  f.classList.add('open', ok ? 'win' : 'lose');
+  if (ok) Sound.swell(); else Sound.crack();
+})));
+document.querySelectorAll('.flip-back').forEach((b) => b.addEventListener('click', () => {
+  b.closest('.flip').classList.remove('open', 'win', 'lose');
 }));
+
+/* ---------- Le voyage d'un smartphone : Ghana → Islande → Ghana ---------- */
+const TRIP = [
+  { where: 'Ghana', cls: 'gh', title: 'Tout commence dans une mine',
+    big: '≈ 60 %', bigText: 'des cours d’eau du Ghana pollués par l’orpaillage illégal',
+    facts: ['Le Ghana est le 1er producteur d’or d’Afrique. Chaque smartphone contient un peu d’or, de cuivre, de cobalt, de lithium.',
+      'Dans les mines illégales (« galamsey »), l’or est séparé avec du mercure, qui finit dans les rivières et l’eau potable.',
+      'Lithium, cobalt, terres rares : leur extraction abîme les sols et contamine les réserves d’eau.'],
+    src: 'Commission des ressources en eau du Ghana ; CSIR' },
+  { where: 'Monde', cls: '', title: 'Fabriquer pèse plus que l’utiliser',
+    big: '≈ 80 %', bigText: 'de l’empreinte carbone d’un smartphone vient de sa fabrication',
+    facts: ['À l’échelle mondiale, la fabrication des équipements représente la plus grosse part de l’empreinte du numérique.',
+      'Garder son téléphone 4 ans au lieu de 2 réduit fortement son impact : c’est le geste le plus efficace.',
+      'L’aluminium des appareils est souvent produit en Islande, grâce à son électricité renouvelable : les usines d’aluminium y consomment environ 3/4 de l’électricité du pays.'],
+    src: 'ADEME ; Orkustofnun (Islande)' },
+  { where: 'Islande', cls: 'is', title: 'Le « cloud » n’est pas un nuage',
+    big: '≈ 415 TWh', bigText: 'd’électricité consommée par les data centers du monde en 2024, presque autant que la France entière',
+    facts: ['Réseaux sociaux, vidéos, IA : tout passe par des data centers géants qui tournent 24 h/24.',
+      'En Islande, l’air froid refroidit les serveurs sans climatisation, et l’électricité vient à près de 100 % de la géothermie et des barrages.',
+      'Un modèle plus propre… mais l’Islande reste l’exception : ailleurs, beaucoup de data centers fonctionnent encore au charbon et au gaz.'],
+    src: 'Agence internationale de l’énergie, 2025 ; Orkustofnun' },
+  { where: 'Ghana', cls: 'gh', title: 'Et tout finit à Agbogbloshie',
+    big: '62 Mt', bigText: 'de déchets électroniques en 2022 dans le monde ; 22,3 % seulement recyclés officiellement',
+    facts: ['Des tonnes d’appareils usagés arrivent des pays riches, souvent déclarés comme « produits d’occasion ».',
+      'Les câbles sont brûlés à l’air libre pour récupérer le cuivre : fumées toxiques, sols pollués au plomb, œufs contaminés aux dioxines.',
+      'En 2021, la décharge a été rasée… mais le brûlage s’est déplacé vers le quartier voisin d’Old Fadama, encore plus près des habitations.'],
+    src: 'ONU, Global E-waste Monitor 2024 ; IPEN & BAN 2019' }
+];
+function showTrip(i) {
+  const s = TRIP[i];
+  document.querySelectorAll('.trip-step').forEach((b) => b.classList.toggle('active', +b.dataset.step === i));
+  $('tripPanel').className = 'trip-panel ' + s.cls;
+  $('tripPanel').innerHTML = `<div class="cc-body">
+    <p class="cc-name">${i + 1}. ${s.where}</p>
+    <h4 class="trip-title">${s.title}</h4>
+    <div class="cc-big"><b>${s.big}</b><span>${s.bigText}</span></div>
+    <ul class="cc-facts">${s.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
+    <p class="cc-src">Sources : ${s.src}</p>
+    ${i < TRIP.length - 1 ? '<button type="button" class="trip-next">Étape suivante →</button>' : '<p class="trip-end">Le même appareil : propre en Islande, toxique au Ghana.</p>'}
+  </div>`;
+  const nx = $('tripPanel').querySelector('.trip-next');
+  if (nx) nx.addEventListener('click', () => showTrip(i + 1));
+}
+document.querySelectorAll('.trip-step').forEach((b) => b.addEventListener('click', () => { showTrip(+b.dataset.step); Sound.tick(true); }));
+showTrip(0);
 
 /* ---------- Duel Ghana / Islande ---------- */
 const DUEL = [
-  { q: 'Où l’air est-il le plus pollué ?', gh: 37, is: 3.9, unit: 'µg/m³ de particules fines', answer: 'gh',
+  { q: 'Où l’air est-il le plus sale ?', gh: 37, is: 3.9, unit: 'µg/m³ de particules fines', answer: 'gh',
     note: 'L’air d’Accra dépasse <b>7 fois</b> la limite recommandée par l’OMS (5 µg/m³).', src: 'Étude Accra 2019-2020 ; IQAir 2023' },
-  { q: 'Qui émet le plus de CO₂ par habitant ?', gh: 0.6, is: 9.7, unit: 't de CO₂ par an', answer: 'is',
+  { q: 'Qui pollue le plus le climat, par habitant ?', gh: 0.6, is: 9.7, unit: 't de CO₂ par an', answer: 'is',
     note: 'Une personne en Islande émet autant que <b>16 personnes</b> au Ghana.', src: 'Global Carbon Budget' },
-  { q: 'Qui produit le plus de déchets électroniques par habitant ?', gh: 2, is: 22.4, unit: 'kg par an', answer: 'is',
+  { q: 'Qui jette le plus d’appareils électroniques, par habitant ?', gh: 2, is: 22.4, unit: 'kg par an', answer: 'is',
     note: 'Environ <b>11 fois plus</b> en Islande. Les pays riches jettent le plus.', src: 'ONU, Global E-waste Monitor' },
-  { q: 'Où finissent une grande partie des appareils jetés par les pays riches ?', gh: 'Agbogbloshie', is: 'Recyclés sur place', answer: 'gh',
+  { q: 'Où finissent beaucoup de vieux appareils des pays riches ?', gh: 'Agbogbloshie', is: 'Recyclés sur place', answer: 'gh',
     note: 'Exportés comme « produits d’occasion », ils sont <b>démontés et brûlés</b> à la main, souvent par des enfants.', src: 'IPEN & BAN 2019 ; ONU' }
 ];
 const duel = { i: 0, score: 0 };

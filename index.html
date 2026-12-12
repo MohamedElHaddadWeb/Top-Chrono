@@ -67,12 +67,14 @@
         </div>
       </div>
       <nav class="nav" aria-label="Sections">
-        <a href="#canva" data-section="canva">Présentation</a>
-        <a href="#direct" data-section="direct">En direct</a>
-        <a href="#monde" data-section="monde">Le monde</a>
+        <a href="#canva" data-section="canva">Intro</a>
+        <a href="#direct" data-section="direct">Direct</a>
+        <a href="#monde" data-section="monde">Monde</a>
         <a href="#toxique" data-section="toxique">Toxique</a>
-        <a href="#scroll" data-section="scroll">Le scroll</a>
+        <a href="#jeu" data-section="jeu">Jeu</a>
+        <a href="#scroll" data-section="scroll">Scroll</a>
         <a href="#banquise" data-section="banquise">Banquise</a>
+        <a href="#arbre" data-section="arbre">Arbre</a>
         <a href="#fin" data-section="fin">Fin</a>
       </nav>
       <div class="controls">
@@ -183,30 +185,44 @@
           <p>La pollution (air, eau, sols, produits chimiques) tue chaque année <b>trois fois plus</b> que le sida, la tuberculose et le paludisme réunis. Soit <b>1 décès sur 6</b> dans le monde.<span class="src">Commission Lancet pollution &amp; santé, 2017 et 2022</span></p>
         </div>
 
-        <p class="flip-intro">Quatre questions pour le public : toucher une carte pour révéler la réponse.</p>
+        <p class="flip-intro"><b>Vrai ou faux ?</b> Le public répond, puis la carte se retourne.</p>
         <div class="flips">
-          <button type="button" class="flip"><span class="flip-in">
-            <span class="flip-front"><b>?</b>Combien d'enfants dans le monde ont trop de plomb dans le sang ?</span>
-            <span class="flip-back"><b>1 sur 3</b>Environ 800 millions d'enfants. Batteries recyclées à la main, peintures, fumées : le plomb abîme le cerveau pour toujours.<small>UNICEF &amp; Pure Earth, 2020</small></span>
-          </span></button>
-          <button type="button" class="flip"><span class="flip-in">
-            <span class="flip-front"><b>?</b>Quelle part des déchets électroniques est vraiment recyclée ?</span>
-            <span class="flip-back"><b>22 %</b>Le reste est stocké, brûlé à l'air libre ou envoyé dans des pays plus pauvres.<small>ONU, Global E-waste Monitor 2024</small></span>
-          </span></button>
-          <button type="button" class="flip"><span class="flip-in">
-            <span class="flip-front"><b>?</b>Où trouve-t-on les « polluants éternels » (PFAS) ?</span>
-            <span class="flip-back"><b>Partout</b>Jusque dans l'eau de pluie de l'Antarctique et du Tibet. Ils ne se dégradent presque jamais.<small>Université de Stockholm, 2022</small></span>
-          </span></button>
-          <button type="button" class="flip"><span class="flip-in">
-            <span class="flip-front"><b>?</b>Un seul œuf de poule pondu à Agbogbloshie (Ghana) contient…</span>
-            <span class="flip-back"><b>220×</b>la dose de dioxines tolérable par jour selon l'Europe. Les poules picorent les cendres des câbles brûlés.<small>IPEN &amp; BAN, 2019</small></span>
-          </span></button>
+          <div class="flip" data-answer="vrai"><div class="flip-in">
+            <div class="flip-front"><span class="vf-tag">Vrai ou faux ?</span><p>La pollution tue plus de personnes que toutes les guerres du monde.</p><div class="vf-btns"><button type="button" data-vote="vrai">Vrai</button><button type="button" data-vote="faux">Faux</button></div></div>
+            <div class="flip-back"><span class="vf-res"></span><span class="vf-ans">VRAI</span><b>15 fois plus</b><span>que toutes les guerres et violences réunies.</span><small>Commission Lancet, 2017</small></div>
+          </div></div>
+          <div class="flip" data-answer="faux"><div class="flip-in">
+            <div class="flip-front"><span class="vf-tag">Vrai ou faux ?</span><p>La plupart de nos vieux téléphones sont recyclés.</p><div class="vf-btns"><button type="button" data-vote="vrai">Vrai</button><button type="button" data-vote="faux">Faux</button></div></div>
+            <div class="flip-back"><span class="vf-res"></span><span class="vf-ans">FAUX</span><b>22 % seulement</b><span>des déchets électroniques sont recyclés correctement. Le reste est stocké, brûlé ou exporté.</span><small>ONU, Global E-waste Monitor 2024</small></div>
+          </div></div>
+          <div class="flip" data-answer="vrai"><div class="flip-in">
+            <div class="flip-front"><span class="vf-tag">Vrai ou faux ?</span><p>Un appareil jeté en Europe peut finir brûlé en Afrique.</p><div class="vf-btns"><button type="button" data-vote="vrai">Vrai</button><button type="button" data-vote="faux">Faux</button></div></div>
+            <div class="flip-back"><span class="vf-res"></span><span class="vf-ans">VRAI</span><b>Oui</b><span>Exportés comme « produits d'occasion », beaucoup finissent dans des décharges comme Agbogbloshie, au Ghana.</span><small>IPEN &amp; BAN, 2019</small></div>
+          </div></div>
+          <div class="flip" data-answer="faux"><div class="flip-in">
+            <div class="flip-front"><span class="vf-tag">Vrai ou faux ?</span><p>L'air pollué, c'est seulement dans les grandes villes.</p><div class="vf-btns"><button type="button" data-vote="vrai">Vrai</button><button type="button" data-vote="faux">Faux</button></div></div>
+            <div class="flip-back"><span class="vf-res"></span><span class="vf-ans">FAUX</span><b>99 %</b><span>de la population mondiale respire un air plus pollué que ce que recommande l'OMS.</span><small>OMS, 2022</small></div>
+          </div></div>
         </div>
 
         <div class="duel-head">
           <p class="eyebrow lime">Étude de cas</p>
-          <h3>Ghana <span>contre</span> Islande</h3>
-          <p class="sub">Deux pays, deux mondes. Le public vote, puis la réponse s'affiche.</p>
+          <h3>Ghana <span>et</span> Islande</h3>
+          <p class="sub">Les deux bouts de la vie d'un smartphone. Toucher chaque étape du voyage.</p>
+        </div>
+        <div class="trip">
+          <div class="trip-steps" role="tablist">
+            <button type="button" class="trip-step gh active" data-step="0"><i>1</i><span>La mine</span><em>Ghana</em></button>
+            <button type="button" class="trip-step" data-step="1"><i>2</i><span>L'usine</span><em>Monde</em></button>
+            <button type="button" class="trip-step is" data-step="2"><i>3</i><span>Le cloud</span><em>Islande</em></button>
+            <button type="button" class="trip-step gh" data-step="3"><i>4</i><span>La décharge</span><em>Ghana</em></button>
+          </div>
+          <div id="tripPanel" class="trip-panel"></div>
+        </div>
+
+        <div class="duel-head small">
+          <h3>Le duel : Ghana <span>contre</span> Islande</h3>
+          <p class="sub">Le public vote, puis la réponse s'affiche.</p>
         </div>
         <div id="duel" class="duel">
           <div class="duel-progress" id="duelProgress"></div>
@@ -229,6 +245,34 @@
             <button type="button" id="duelNext" class="btn-ghost" hidden>Question suivante</button>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- ========== SCÈNE : jeu des différences ========== -->
+    <section id="jeu" class="section wrap" data-color="#FFC14D">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow gold">Jeu</p>
+          <h2>Trouver les 6 différences</h2>
+          <p class="sub">Deux plages polluées, presque identiques. Toucher un détail sur l'une des deux images.</p>
+        </div>
+        <span class="arrival" data-arrival="jeu"></span>
+      </div>
+      <div id="diffGame" class="diff-game">
+        <div class="diff-imgs">
+          <svg viewBox="0 0 600 400" role="img" aria-label="Plage polluée, image 1"></svg>
+          <svg viewBox="0 0 600 400" role="img" aria-label="Plage polluée, image 2"></svg>
+        </div>
+        <div class="diff-bar">
+          <div class="diff-stat"><span class="small-muted">Trouvées</span><b id="diffCount">0 / 6</b><span id="diffDots" class="diff-dots"></span></div>
+          <div class="diff-stat"><span class="small-muted">Temps</span><b id="diffTime">0:00</b></div>
+          <div class="diff-actions">
+            <button type="button" id="diffHint" class="btn-replay">Indice</button>
+            <button type="button" id="diffReveal" class="btn-replay">Tout révéler</button>
+            <button type="button" id="diffReset" class="btn-replay">Rejouer</button>
+          </div>
+        </div>
+        <p id="diffMsg" class="diff-msg">Toucher une différence sur l'une des deux images.</p>
       </div>
     </section>
 
@@ -335,6 +379,40 @@
       </div>
     </section>
 
+    <!-- ========== SCÈNE : le vieux cèdre ========== -->
+    <section id="arbre" class="section" data-color="#7BD389">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow green">Pollution de l'air</p>
+            <h2>Le vieux cèdre</h2>
+          </div>
+          <span class="arrival" data-arrival="arbre"></span>
+        </div>
+        <div class="ice-layout">
+          <div class="ice-scene">
+            <svg id="treeSvg" viewBox="0 0 1000 420" role="img" aria-label="Un vieux cèdre de l'Atlas qui perd ses aiguilles et ses branches sous l'effet de la pollution"></svg>
+          </div>
+          <div class="collapse-box tree-box">
+            <div id="treeBar" class="collapse-bar tree-bar" aria-hidden="true"></div>
+            <div class="collapse-info">
+              <div>
+                <div class="small-muted">Santé de l'arbre</div>
+                <div id="treeHealth" class="clock-big">100 %</div>
+              </div>
+              <ul id="treeStages" class="tree-stages"></ul>
+              <div>
+                <div id="treeCut" class="ice-lost tree-cut">0</div>
+                <div class="small-muted">arbres abattus dans le monde pendant cette animation</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button id="replayTree" type="button" class="btn-replay tree-replay">Revoir la scène</button>
+        <p id="treeLine" class="ice-line"></p>
+      </div>
+    </section>
+
     <!-- ========== SCÈNE 6 : fin ========== -->
     <section id="fin" class="section end" data-color="#FF5A5A">
       <div class="end-inner">
@@ -351,5 +429,7 @@
 
   <script src="js/sound.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/tree.js"></script>
 </body>
 </html>

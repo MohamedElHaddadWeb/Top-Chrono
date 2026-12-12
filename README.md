@@ -6,6 +6,8 @@ Site de présentation : **ce qui se passe dans le monde en 10 minutes** (climat,
 - `index.html` : la page
 - `css/style.css` : le design
 - `js/main.js` : le chrono, les compteurs, le globe, le duel Ghana / Islande, le calculateur, la banquise
+- `js/game.js` : le jeu des différences
+- `js/tree.js` : le vieux cèdre qui se dégrade
 - `img/globe.svg` : le globe (Afrique, Europe, Asie)
 
 ## Ajouter la présentation Canva
