@@ -177,6 +177,24 @@ h2 { margin: 0; font-family: var(--display); font-size: clamp(30px, 4vw, 44px); 
 .counter .value { font-family: var(--display); font-weight: 700; font-size: clamp(34px, 4vw, 44px); line-height: 1.05; color: var(--orange); font-variant-numeric: tabular-nums; }
 .counter .src { font-size: 12px; color: #6F7B90; }
 
+/* Et au Maroc ? */
+.morocco { margin-top: 28px; padding: 28px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 32px; align-items: center; }
+.morocco-text { flex: 1 1 340px; }
+.morocco h3 { margin: 0 0 10px; font-family: var(--display); font-size: 28px; line-height: 1.15; }
+.morocco p { margin: 0 0 10px; color: #C9D3E1; }
+.morocco .src { font-size: 12px; color: #6F7B90; margin: 0; }
+.water-bars { flex: 1 1 360px; position: relative; height: 260px; display: flex; gap: 22px; align-items: flex-end; padding: 0 8px 64px; }
+.wb { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; position: relative; }
+.wb-bar { width: 100%; max-width: 84px; border-radius: 10px 10px 4px 4px; background: var(--blue); }
+.wb-bar.warn { background: var(--orange); }
+.wb-bar.danger { background: var(--red); }
+.wb b { font-family: var(--display); font-size: 18px; position: absolute; bottom: -32px; white-space: nowrap; }
+.wb span { font-size: 12px; color: var(--muted); position: absolute; bottom: -52px; white-space: nowrap; }
+.wb-line { position: absolute; left: 0; right: 0; border-top: 1px dashed #6F7B90; pointer-events: none; }
+.wb-line span { position: absolute; right: 0; top: -18px; font-size: 11px; color: var(--muted); }
+.wb-line.red { border-color: var(--red); }
+.wb-line.red span { color: #FF8A8A; }
+
 /* Calculateur (section claire) */
 .section.light { background: #EAF4FB; color: #0B1220; border-top: 0; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
@@ -305,8 +323,9 @@ body.finished .end-clock { animation: shake .6s 3; }
 }
 
 /* ----- Ours polaire ----- */
-.bear-body { fill: #F3F6F9; }
-.bear-far { fill: #D5E0E8; }
+.bear-body { fill: #F5EFE1; }
+.bear-far { fill: #DCD2BD; }
+.bear-shade { fill: #E3D9C4; }
 .bear-dark { fill: #1B2433; }
 .bear-scared { animation: shiver .12s infinite; }
 .bear-walk .leg { animation: step .35s ease-in-out infinite alternate; }

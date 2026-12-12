@@ -69,7 +69,7 @@
       <nav class="nav" aria-label="Sections">
         <a href="#canva" data-section="canva">Présentation</a>
         <a href="#direct" data-section="direct">En direct</a>
-        <a href="#scroll" data-section="scroll">Ton scroll</a>
+        <a href="#scroll" data-section="scroll">Le scroll</a>
         <a href="#banquise" data-section="banquise">Banquise</a>
         <a href="#fin" data-section="fin">Fin</a>
       </nav>
@@ -102,8 +102,8 @@
         <!-- La présentation Canva s'affiche ici : il suffit de mettre son lien dans js/main.js (CANVA_URL). -->
         <div class="canva-placeholder">
           <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#7CC4FA" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M10 8.5v5l4-2.5z"/></svg>
-          <strong>Ta présentation Canva ici</strong>
-          <span>Colle le lien d'intégration Canva dans <code>js/main.js</code></span>
+          <strong>Présentation Canva</strong>
+          <span>Emplacement réservé à la présentation</span>
         </div>
       </div>
     </section>
@@ -113,11 +113,27 @@
       <div class="section-head">
         <div>
           <p class="eyebrow orange">En direct</p>
-          <h2>Depuis que tu as lancé le chrono…</h2>
+          <h2>Depuis le lancement du chrono…</h2>
         </div>
         <span class="arrival" data-arrival="direct"></span>
       </div>
       <div id="counters" class="counters"></div>
+
+      <div class="morocco">
+        <div class="morocco-text">
+          <p class="eyebrow orange">Et au Maroc ?</p>
+          <h3>L'eau disponible par habitant a été divisée par plus de 4</h3>
+          <p>Le Maroc est passé du « stress hydrique » à la « pénurie d'eau ». Plus de la moitié des apports en eau se concentre sur 7 % du territoire ; dans le Sud, la quantité tombe à environ 100 m³ par habitant et par an.</p>
+          <p class="src">Sources : Banque mondiale ; ministère de l'Équipement et de l'Eau</p>
+        </div>
+        <div class="water-bars" role="img" aria-label="Eau par habitant au Maroc : 2560 mètres cubes en 1960, environ 600 aujourd'hui, 500 prévus en 2030">
+          <div class="wb"><div class="wb-bar" style="height:100%"></div><b>2 560 m³</b><span>1960</span></div>
+          <div class="wb"><div class="wb-bar warn" style="height:23.4%"></div><b>≈ 600 m³</b><span>aujourd'hui</span></div>
+          <div class="wb"><div class="wb-bar danger" style="height:19.5%"></div><b>500 m³</b><span>2030 (prévision)</span></div>
+          <div class="wb-line" style="bottom:calc(64px + .3906 * (100% - 64px))"><span>seuil de stress : 1 000 m³</span></div>
+          <div class="wb-line red" style="bottom:calc(64px + .1953 * (100% - 64px))"><span>pénurie absolue : 500 m³</span></div>
+        </div>
+      </div>
     </section>
 
     <!-- ========== SCÈNE 4 : calculateur du scroll ========== -->
@@ -126,8 +142,8 @@
         <div class="section-head">
           <div>
             <p class="eyebrow violet">L'impact invisible du numérique</p>
-            <h2>Et toi, combien tu scrolles ?</h2>
-            <p class="lead">1 heure de vidéo ou de scroll ≈ 36 g de CO₂ (estimation de l'Agence internationale de l'énergie). Ajoute les personnes du public et leur temps d'écran moyen par jour.</p>
+            <h2>Combien de temps passé à scroller ?</h2>
+            <p class="lead">1 heure de vidéo ou de scroll ≈ 36 g de CO₂ (estimation de l'Agence internationale de l'énergie). Saisie des personnes du public et de leur temps d'écran moyen par jour.</p>
           </div>
           <span class="arrival" data-arrival="scroll"></span>
         </div>
@@ -146,7 +162,7 @@
         </div>
 
         <div id="people" class="people"></div>
-        <p id="emptyPeople" class="empty" hidden>Aucune personne. Clique sur « Ajouter une personne ».</p>
+        <p id="emptyPeople" class="empty" hidden>Aucune personne pour le moment.</p>
 
         <div class="show-row">
           <button id="showResults" type="button" class="btn-show">Montrer les résultats</button>
@@ -166,7 +182,7 @@
               <ul id="equivs" class="res-list"></ul>
             </div>
             <div>
-              <div class="res-title">Avec ce temps, on aurait pu</div>
+              <div class="res-title">Ce même temps aurait suffi pour</div>
               <ul id="instead" class="res-list green"></ul>
             </div>
           </div>
@@ -181,7 +197,7 @@
         <div class="section-head">
           <div>
             <p class="eyebrow ice">Réchauffement climatique</p>
-            <h2>La glace ne nous attend pas</h2>
+            <h2>La glace n'attend pas</h2>
           </div>
           <span class="arrival" data-arrival="banquise"></span>
         </div>

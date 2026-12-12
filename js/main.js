@@ -1,6 +1,6 @@
 /* ===== Top Chrono — logique du site ===== */
 
-// Colle ici le lien de ta présentation Canva (Partager → Intégrer → lien qui finit par "?embed").
+// Lien de la présentation Canva (Partager → Intégrer → lien qui finit par "?embed").
 // Exemple : 'https://www.canva.com/design/XXXXXXX/view?embed'
 const CANVA_URL = '';
 
@@ -14,7 +14,9 @@ const COUNTERS = [
   { label: 'Glace perdue (Groenland + Antarctique)', perSec: 399e9 / SECONDS_PER_YEAR, unit: 'tonnes de glace', src: 'NASA GRACE / GRACE-FO' },
   { label: "Plastique arrivé dans l'océan", perSec: 11e9 / SECONDS_PER_YEAR, unit: 'kg de plastique', src: 'PNUE' },
   { label: 'Forêt tropicale primaire détruite', perSec: 18 / 60, unit: 'terrains de football', src: 'WRI Global Forest Watch 2024', decimals: 1 },
-  { label: "Décès liés à la pollution de l'air", perSec: 6.7e6 / SECONDS_PER_YEAR, unit: 'personnes', src: 'OMS', floor: true }
+  { label: "Décès liés à la pollution de l'air", perSec: 6.7e6 / SECONDS_PER_YEAR, unit: 'personnes', src: 'OMS', floor: true },
+  { label: 'Déchets électroniques produits', perSec: 62e9 / SECONDS_PER_YEAR, unit: 'kg (téléphones, écrans, câbles…)', src: 'ONU, Global E-waste Monitor 2024' },
+  { label: 'Nourriture gaspillée', perSec: 1.05e9 / SECONDS_PER_YEAR, unit: 'tonnes de nourriture', src: 'PNUE, Food Waste Index 2024' }
 ];
 const ICE_PER_SEC = COUNTERS[1].perSec;
 
@@ -295,10 +297,10 @@ function renderPeople() {
 // Liste des problèmes ; vide = tout est rempli correctement
 function validate() {
   const errors = [];
-  if (people.length === 0) errors.push({ msg: 'Ajoute au moins une personne.' });
+  if (people.length === 0) errors.push({ msg: 'Au moins une personne est nécessaire.' });
   people.forEach((p, i) => {
     const h = parseHours(p.hours);
-    if (!p.name && h === null) errors.push({ id: p.id, msg: `Personne ${i + 1} n'a ni prénom ni temps d'écran : remplis-la ou supprime-la.` });
+    if (!p.name && h === null) errors.push({ id: p.id, msg: `Personne ${i + 1} n'a ni prénom ni temps d'écran : à compléter ou à supprimer.` });
     else if (h === null) errors.push({ id: p.id, msg: `Il manque le temps d'écran de ${p.name}.` });
     else if (isNaN(h)) errors.push({ id: p.id, msg: `Le temps d'écran de ${label(p, i)} n'est pas valide (par ex. 3 ou 2,5).` });
     else if (h > MAX_HOURS) errors.push({ id: p.id, msg: `${label(p, i)} : ${fmtNum(h, 2)} h, c'est impossible ! Une journée ne dure que ${MAX_HOURS} h.` });
@@ -632,27 +634,29 @@ function buildBear() {
   const g = svgEl('g', {}, $('bearLayer'));
   const inner = svgEl('g', { class: 'bear-inner' }, g);
   inner.style.filter = 'drop-shadow(0 0 .8px #5E7890)';
-  const leg = (x, cls) => svgEl('rect', { class: cls, x, y: -14, width: 8, height: 15, rx: 3 }, inner);
-  leg(-24, 'bear-far leg alt'); leg(14, 'bear-far leg');
-  svgEl('circle', { class: 'bear-body', cx: -33, cy: -27, r: 3 }, inner);              // queue
-  svgEl('ellipse', { class: 'bear-body', cx: -3, cy: -22, rx: 30, ry: 15 }, inner);     // corps
-  svgEl('circle', { class: 'bear-body', cx: -21, cy: -24, r: 12.5 }, inner);            // arrière-train
-  svgEl('ellipse', { class: 'bear-body', cx: 15, cy: -24, rx: 14, ry: 13 }, inner);     // épaules
-  svgEl('ellipse', { class: 'bear-body', cx: 32, cy: -28, rx: 11, ry: 9 }, inner);      // tête
-  svgEl('ellipse', { class: 'bear-body', cx: 42, cy: -25, rx: 7, ry: 5 }, inner);       // museau
-  svgEl('circle', { class: 'bear-body', cx: 27, cy: -36, r: 3.5 }, inner);              // oreille
-  svgEl('ellipse', { class: 'bear-dark', cx: 48, cy: -26, rx: 2.3, ry: 1.9 }, inner);   // truffe
-  svgEl('circle', { cx: 34, cy: -31, r: 2.7, fill: '#FFFFFF', stroke: '#1B2433', 'stroke-width': 0.8 }, inner); // œil écarquillé
-  svgEl('circle', { class: 'bear-dark', cx: 34.6, cy: -31, r: 1.2 }, inner);
-  svgEl('path', { d: 'M30,-36 L37,-34', stroke: '#1B2433', 'stroke-width': 1.1, 'stroke-linecap': 'round' }, inner); // sourcil inquiet
-  svgEl('path', { d: 'M40,-21 q1.5,-1.6 3,0 q1.5,1.6 3,0', fill: 'none', stroke: '#1B2433', 'stroke-width': 0.9 }, inner); // bouche tremblante
-  leg(-18, 'bear-body leg'); leg(20, 'bear-body leg alt');
-  svgEl('path', { class: 'sweat', d: 'M23,-42 q2.4,3.4 0,5.6 q-2.4,-2.2 0,-5.6z' }, inner);
+  // Silhouette d'ours polaire (profil, tourné vers la mer) : long cou, petite tête, arrière-train haut
+  const leg = (d, cls) => svgEl('path', { class: cls, d }, inner);
+  leg('M-30,-20 C-29,-10 -27,-4 -28,0 L-18,0 C-18,-6 -16,-13 -13,-19 Z', 'bear-far leg alt');
+  leg('M18,-19 C18,-9 19,-4 18,0 L27,0 C28,-4 27,-11 28,-20 Z', 'bear-far leg');
+  svgEl('path', { class: 'bear-body', d: 'M-42,-22 C-44,-35 -31,-45 -12,-44 C3,-43 15,-41 23,-38 C29,-36 33,-38 38,-40 C42,-42 47,-41 51,-38 L57,-34 C58.5,-32 57,-29.5 54,-29.5 L46,-28.5 C41,-27.5 36,-25 32,-21 C27,-16 21,-14 12,-14 L-29,-14 C-37,-14 -41,-17 -42,-22 Z' }, inner);
+  svgEl('ellipse', { class: 'bear-shade', cx: -8, cy: -16.5, rx: 30, ry: 3.5 }, inner);   // ombre du ventre
+  svgEl('path', { class: 'bear-shade', d: 'M-38,-30 C-36,-38 -26,-42 -14,-42 C-26,-39 -33,-35 -38,-30 Z' }, inner); // relief du dos
+  svgEl('circle', { class: 'bear-body', cx: -43, cy: -27, r: 2.6 }, inner);               // queue
+  svgEl('circle', { class: 'bear-shade', cx: 37.5, cy: -41.5, r: 3.2 }, inner);           // oreille
+  svgEl('ellipse', { class: 'bear-dark', cx: 56.4, cy: -33, rx: 2.3, ry: 1.9 }, inner);   // truffe
+  svgEl('circle', { cx: 45, cy: -36.5, r: 2.2, fill: '#FFFFFF', stroke: '#1B2433', 'stroke-width': 0.7 }, inner); // œil écarquillé
+  svgEl('circle', { class: 'bear-dark', cx: 45.6, cy: -36.4, r: 1.1 }, inner);
+  svgEl('path', { d: 'M42,-40.5 L48,-39', stroke: '#1B2433', 'stroke-width': 0.9, 'stroke-linecap': 'round' }, inner); // sourcil inquiet
+  svgEl('path', { d: 'M48,-29.6 q1.3,-1.2 2.6,0 q1.3,1.2 2.6,0', fill: 'none', stroke: '#1B2433', 'stroke-width': 0.8 }, inner); // bouche tremblante
+  leg('M-25,-19 C-24,-9 -22,-4 -23,0 L-12,0 C-12,-6 -10,-12 -8,-18 Z', 'bear-body leg');
+  leg('M12,-18 C12,-8 13,-4 12,0 L22,0 C23,-4 22,-10 23,-19 Z', 'bear-body leg alt');
+  ['M-23,0 h11', 'M12,0 h10'].forEach((d) => svgEl('path', { d, stroke: '#3A3226', 'stroke-width': 1.2, 'stroke-linecap': 'round' }, inner)); // griffes
+  svgEl('path', { class: 'sweat', d: 'M36,-50 q2.4,3.4 0,5.6 q-2.4,-2.2 0,-5.6z' }, inner);
   bear = { g, inner, bx: 640, state: 'stand', hop: -1, rot: 0, opacity: 1, last: performance.now(), dead: false };
   placeBear(640 + 0, surfFn(640), 0);
 }
 function placeBear(x, y, rot) {
-  bear.g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(1.05)`);
+  bear.g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(1.4)`);
 }
 function bearStartle() {
   if (!bear.g || bear.state === 'falling' || bear.state === 'sinking') return;
@@ -670,7 +674,7 @@ function updateBear(t, gap) {
     // bord de la glace encore solide (morceaux pas encore fissurés)
     let front = p0.right;
     pieces.forEach((p) => { if (!p.last && t < p.start) front = Math.max(front, p.right); });
-    const target = Math.max(p0.left + 16, Math.min(bear.bx, front - 40));
+    const target = Math.max(p0.left + 18, Math.min(bear.bx, front - 62));
     const moving = Math.abs(target - bear.bx) > 0.5;
     if (moving) bear.bx += Math.sign(target - bear.bx) * Math.min(Math.abs(target - bear.bx), 34 * dt);
     bear.inner.classList.toggle('bear-walk', moving);
