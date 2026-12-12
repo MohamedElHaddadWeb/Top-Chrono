@@ -35,13 +35,30 @@ h2 { margin: 0; font-family: var(--display); font-size: clamp(30px, 4vw, 44px); 
 }
 .gate.out { opacity: 0; pointer-events: none; }
 .gate-btn {
-  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 40px; border-radius: 20px;
-  border: 1px solid #2A3348; background: transparent; color: var(--text); font-family: var(--display); font-size: 22px; letter-spacing: .2em; text-transform: uppercase;
-  animation: breathe 3s ease-in-out infinite;
+  position: relative; padding: 0; border: 0; background: transparent; color: var(--text);
+  font-family: var(--display); font-size: 26px; letter-spacing: .3em; text-transform: uppercase;
+  animation: breathe 3.2s ease-in-out infinite;
 }
-.gate-btn:hover { border-color: var(--blue); color: var(--blue); }
-.gate-hint { margin: 0; color: #6F7B90; font-size: 14px; }
-@keyframes breathe { 50% { opacity: .55; } }
+.gate-size, .gate-half { display: flex; align-items: center; justify-content: center; padding: 30px 58px 30px 66px; border-radius: 18px; }
+.gate-size { visibility: hidden; }
+.gate-half {
+  position: absolute; inset: 0; border: 1px solid #3A4560; background: #05070C;
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), border-color .4s, color .4s;
+}
+.gate-a { clip-path: polygon(0 0, 56% 0, 49% 22%, 54% 38%, 47% 61%, 53% 79%, 46% 100%, 0 100%); }
+.gate-b { clip-path: polygon(56% 0, 100% 0, 100% 100%, 46% 100%, 53% 79%, 47% 61%, 54% 38%, 49% 22%); transform: translate(2px, 1px) rotate(.6deg); }
+.gate-crack { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.gate-crack polyline { fill: none; stroke: #6F7B90; stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: stroke .4s, filter .4s; }
+.gate-crack .branch { stroke-width: 1; opacity: .7; }
+.gate-btn:hover .gate-half { border-color: var(--blue); color: #fff; }
+.gate-btn:hover .gate-a { transform: translate(-3px, 0) rotate(-.8deg); }
+.gate-btn:hover .gate-b { transform: translate(4px, 2px) rotate(1.2deg); }
+.gate-btn:hover .gate-crack polyline { stroke: var(--blue); filter: drop-shadow(0 0 4px var(--blue)); }
+.gate-btn.broken { animation: none; }
+.gate-btn.broken .gate-a { transform: translate(-60px, 260px) rotate(-28deg); opacity: 0; transition: transform 1.3s cubic-bezier(.5, 0, .9, .4), opacity 1.3s; }
+.gate-btn.broken .gate-b { transform: translate(70px, 300px) rotate(24deg); opacity: 0; transition: transform 1.5s cubic-bezier(.5, 0, .9, .4), opacity 1.5s; }
+.gate-btn.broken .gate-crack { opacity: 0; transition: opacity .2s; }
+@keyframes breathe { 50% { opacity: .6; } }
 .sound-btn {
   position: fixed; right: 18px; bottom: 18px; z-index: 210; width: 48px; height: 48px; border-radius: 50%;
   border: 1px solid #2A3348; background: rgba(13, 20, 36, .9); color: var(--text);
@@ -286,3 +303,21 @@ body.finished .end-clock { animation: shake .6s 3; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
 }
+
+/* ----- Ours polaire ----- */
+.bear-body { fill: #F3F6F9; }
+.bear-far { fill: #D5E0E8; }
+.bear-dark { fill: #1B2433; }
+.bear-scared { animation: shiver .12s infinite; }
+.bear-walk .leg { animation: step .35s ease-in-out infinite alternate; }
+.bear-walk .leg.alt { animation-delay: -.35s; }
+.leg { transform-box: fill-box; transform-origin: 50% 0; }
+.sweat { fill: #8FD3FF; opacity: 0; }
+.bear-scared .sweat { animation: sweat 1.4s ease-in infinite; }
+@keyframes shiver { 25% { transform: translateX(-.8px); } 75% { transform: translateX(.8px); } }
+@keyframes step { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes sweat { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-3px, 14px); } }
+.skull { opacity: 0; transform-box: fill-box; transform-origin: center; animation: skullIn 2.6s ease-out forwards, skullFloat 3.5s 2.6s ease-in-out infinite; }
+@keyframes skullIn { 0% { opacity: 0; transform: translateY(26px) scale(.5); filter: blur(6px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes skullFloat { 50% { transform: translateY(-6px); } }
+.skull-ring { fill: none; stroke: #CFEFFF; stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: splash 2.4s ease-out forwards; }

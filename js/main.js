@@ -49,12 +49,16 @@ function runTypewriter() {
 /* ---------- Écran d'entrée : le clic débloque le son (obligatoire dans les navigateurs) ---------- */
 $('enterBtn').addEventListener('click', () => {
   Sound.init();
+  Sound.crack();
   Sound.voidSuck();
-  $('gate').classList.add('out');
-  $('hero').classList.add('play');
-  runTypewriter();
-  setTimeout(() => $('gate').remove(), 1700);
-});
+  $('enterBtn').classList.add('broken');
+  setTimeout(() => {
+    $('gate').classList.add('out');
+    $('hero').classList.add('play');
+    runTypewriter();
+  }, 700);
+  setTimeout(() => $('gate').remove(), 2400);
+}, { once: true });
 function updateSoundBtn() {
   $('soundBtn').classList.toggle('muted', Sound.isMuted());
   $('soundBtn').setAttribute('aria-label', Sound.isMuted() ? 'Activer le son' : 'Couper le son');
@@ -421,7 +425,8 @@ const ICE_LINES = [
   "La glace de mer réfléchit le soleil. Quand elle fond, l'océan sombre absorbe la chaleur, et la fonte s'accélère.",
   'Chaque seconde, environ 12 600 tonnes de glace disparaissent des calottes du Groenland et de l’Antarctique.',
   "Cette eau fait monter le niveau des mers, et menace les côtes du monde entier, y compris celles du Maroc.",
-  'Ce qui a mis des milliers d’années à se former peut disparaître en quelques décennies.'
+  'Ce qui a mis des milliers d’années à se former peut disparaître en quelques décennies.',
+  "Sans banquise, l'ours polaire ne peut plus chasser. Il est l'un des premiers à payer le prix du réchauffement."
 ];
 const NS = 'http://www.w3.org/2000/svg';
 function svgEl(tag, attrs, parent) {
@@ -441,6 +446,7 @@ const pts = (arr) => arr.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join
 
 let pieces = [];
 let iceStart = null, lastLine = -1, waterLevel = WATER;
+let surfFn = null;
 
 function buildIce() {
   const R = seeded(2026);
@@ -453,6 +459,8 @@ function buildIce() {
   const edges = [330];
   while (edges[edges.length - 1] < 790) edges.push(edges[edges.length - 1] + 32 + R() * 58);
   edges[edges.length - 1] = Math.min(edges[edges.length - 1], 840);
+  edges[1] = 330 + 46;                 // dernier morceau : petit, l'ours y sera piégé
+  surfFn = surf;
   const crackLine = (x0) => {
     const slant = (R() - 0.5) * 18;
     const line = [[x0, surf(x0)]];
@@ -500,12 +508,14 @@ function buildIce() {
     crack.style.strokeDasharray = len; crack.style.strokeDashoffset = len;
     const width = right[0][0] - left[0][0];
     const floats = R() < 0.45;                              // certains flottent, d'autres coulent
+    const last = i === 0;              // morceau collé à la banquise fixe : se sépare en premier, tombe en dernier
     pieces.push({
-      g, crack, len, width, floats,
+      g, crack, len, width, floats: last ? false : floats, last,
+      left: left[0][0], right: right[0][0],
       px: right[0][0] + (right[4][0] - right[0][0]), py: WATER,  // pivot : pied avant du morceau
       start: tAcc,
-      crackDur: 1 + R() * 1.4,
-      leanDur: 0.7 + R() * 1.6, lean: 2 + R() * 5,
+      crackDur: last ? 0.4 : 1 + R() * 1.4,
+      leanDur: last ? 3.2 : 0.7 + R() * 1.6, lean: last ? 9 : 2 + R() * 5,
       fallDur: 1.4 + R() * 1.6 + width / 90,
       angle: floats ? 25 + R() * 40 : 55 + R() * 50,
       drop: 70 + R() * 50, drift: 10 + R() * 45,
@@ -515,6 +525,7 @@ function buildIce() {
     });
     tAcc += gaps[k] * scale;
   });
+  buildBear();
 }
 
 // Gouttes et anneau quand un morceau touche l'eau
@@ -549,13 +560,21 @@ function updateIce() {
   }
   const t = (performance.now() - iceStart) / 1000;
   let fallenCount = 0;
+  // Au début, une fissure coupe la banquise : l'ours se retrouve sur un radeau de glace qui s'éloigne
+  const sep = pieces[pieces.length - 1];
+  const us = clamp01((t - 0.5) / 1.8);
+  if (sep.state === 0 && us > 0) { sep.state = 1; Sound.crack(); }
+  if (sep.state <= 1 && t - sep.start < sep.crackDur * 0.7) sep.crack.style.strokeDashoffset = sep.len * (1 - us);
+  const gap = 12 * (1 - Math.pow(1 - clamp01((t - 2.2) / 2.5), 3));
   pieces.forEach((p) => {
     const lt = t - p.start;
-    if (lt < 0) return;
+    if (lt < 0) { p.g.setAttribute('transform', `translate(${gap.toFixed(2)} 0)`); return; }
     // 1. la fissure se dessine
-    const uc = clamp01(lt / p.crackDur);
-    p.crack.style.strokeDashoffset = p.len * (1 - uc);
-    if (p.state === 0) { p.state = 1; Sound.crack(); }
+    if (!p.last) {
+      const uc = clamp01(lt / p.crackDur);
+      p.crack.style.strokeDashoffset = p.len * (1 - uc);
+      if (p.state === 0) { p.state = 1; Sound.crack(); bearStartle(); }
+    } else if (p.state === 1) { p.state = 1.5; bearStartle(); }
     let angle = 0, dx = 0, dy = 0, opacity = 1;
     const tLean = lt - p.crackDur * 0.7;
     const tFall = tLean - p.leanDur;
@@ -563,7 +582,7 @@ function updateIce() {
     if (tLean > 0) {
       const ul = clamp01(tLean / p.leanDur);
       angle = p.lean * ul * ul;
-      if (p.state === 1 && ul > 0.4) { p.state = 2; dropChip(p.px - 4, 150 + Math.random() * 20); }
+      if (p.state < 2 && ul > 0.4) { p.state = 2; dropChip(p.px - 4, 150 + Math.random() * 20); }
     }
     // 3. il bascule et tombe (accélère comme avec la gravité)
     if (tFall > 0) {
@@ -589,6 +608,8 @@ function updateIce() {
       opacity = p.floats ? 0.85 : 1 - 0.55 * ease;
     }
     if (p.state >= 4) fallenCount++;
+    dx += gap;
+    p.cur = { dx, dy, angle, tLean, tFall };
     p.g.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${angle.toFixed(2)} ${p.px.toFixed(1)} ${p.py})`);
     p.g.style.opacity = opacity;
   });
@@ -598,8 +619,121 @@ function updateIce() {
   $('water').setAttribute('y', waterLevel);
   $('waterLine').setAttribute('y', waterLevel);
   const n = pieces.length;
-  const line = fallenCount === 0 ? 0 : fallenCount < n / 2 ? 1 : fallenCount < n ? 2 : 3;
+  const line = bear.dead ? 4 : fallenCount === 0 ? 0 : fallenCount < n / 2 ? 1 : fallenCount < n ? 2 : 3;
   if (line !== lastLine) { lastLine = line; $('iceLine').textContent = ICE_LINES[line]; }
+  updateBear(t, gap);
+}
+
+/* ---------- Ours polaire ---------- */
+// Il recule à mesure que la glace tombe, se retrouve sur le dernier petit bout, puis tombe à l'eau.
+let bear = {};
+function buildBear() {
+  $('bearLayer').innerHTML = ''; $('skullLayer').innerHTML = '';
+  const g = svgEl('g', {}, $('bearLayer'));
+  const inner = svgEl('g', { class: 'bear-inner' }, g);
+  inner.style.filter = 'drop-shadow(0 0 .8px #5E7890)';
+  const leg = (x, cls) => svgEl('rect', { class: cls, x, y: -14, width: 8, height: 15, rx: 3 }, inner);
+  leg(-24, 'bear-far leg alt'); leg(14, 'bear-far leg');
+  svgEl('circle', { class: 'bear-body', cx: -33, cy: -27, r: 3 }, inner);              // queue
+  svgEl('ellipse', { class: 'bear-body', cx: -3, cy: -22, rx: 30, ry: 15 }, inner);     // corps
+  svgEl('circle', { class: 'bear-body', cx: -21, cy: -24, r: 12.5 }, inner);            // arrière-train
+  svgEl('ellipse', { class: 'bear-body', cx: 15, cy: -24, rx: 14, ry: 13 }, inner);     // épaules
+  svgEl('ellipse', { class: 'bear-body', cx: 32, cy: -28, rx: 11, ry: 9 }, inner);      // tête
+  svgEl('ellipse', { class: 'bear-body', cx: 42, cy: -25, rx: 7, ry: 5 }, inner);       // museau
+  svgEl('circle', { class: 'bear-body', cx: 27, cy: -36, r: 3.5 }, inner);              // oreille
+  svgEl('ellipse', { class: 'bear-dark', cx: 48, cy: -26, rx: 2.3, ry: 1.9 }, inner);   // truffe
+  svgEl('circle', { cx: 34, cy: -31, r: 2.7, fill: '#FFFFFF', stroke: '#1B2433', 'stroke-width': 0.8 }, inner); // œil écarquillé
+  svgEl('circle', { class: 'bear-dark', cx: 34.6, cy: -31, r: 1.2 }, inner);
+  svgEl('path', { d: 'M30,-36 L37,-34', stroke: '#1B2433', 'stroke-width': 1.1, 'stroke-linecap': 'round' }, inner); // sourcil inquiet
+  svgEl('path', { d: 'M40,-21 q1.5,-1.6 3,0 q1.5,1.6 3,0', fill: 'none', stroke: '#1B2433', 'stroke-width': 0.9 }, inner); // bouche tremblante
+  leg(-18, 'bear-body leg'); leg(20, 'bear-body leg alt');
+  svgEl('path', { class: 'sweat', d: 'M23,-42 q2.4,3.4 0,5.6 q-2.4,-2.2 0,-5.6z' }, inner);
+  bear = { g, inner, bx: 640, state: 'stand', hop: -1, rot: 0, opacity: 1, last: performance.now(), dead: false };
+  placeBear(640 + 0, surfFn(640), 0);
+}
+function placeBear(x, y, rot) {
+  bear.g.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rot.toFixed(2)}) scale(1.05)`);
+}
+function bearStartle() {
+  if (!bear.g || bear.state === 'falling' || bear.state === 'sinking') return;
+  bear.hop = performance.now();
+  bear.inner.classList.add('bear-scared');
+}
+function updateBear(t, gap) {
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - bear.last) / 1000);
+  bear.last = now;
+  const p0 = pieces[pieces.length - 1];             // le petit morceau final
+  const hopY = bear.hop > 0 ? -7 * Math.sin(Math.PI * clamp01((now - bear.hop) / 350)) : 0;
+
+  if (bear.state === 'stand' || bear.state === 'retreat') {
+    // bord de la glace encore solide (morceaux pas encore fissurés)
+    let front = p0.right;
+    pieces.forEach((p) => { if (!p.last && t < p.start) front = Math.max(front, p.right); });
+    const target = Math.max(p0.left + 16, Math.min(bear.bx, front - 40));
+    const moving = Math.abs(target - bear.bx) > 0.5;
+    if (moving) bear.bx += Math.sign(target - bear.bx) * Math.min(Math.abs(target - bear.bx), 34 * dt);
+    bear.inner.classList.toggle('bear-walk', moving);
+    bear.state = moving ? 'retreat' : bear.state;
+    placeBear(bear.bx + gap, surfFn(bear.bx) + hopY, 0);
+    // le dernier morceau commence à pencher : l'ours est emporté avec lui
+    if (p0.cur && p0.cur.tLean > 0) {
+      bear.state = 'onPiece';
+      bear.inner.classList.remove('bear-walk');
+      p0.g.appendChild(bear.g);
+      bear.attachX = bear.bx;
+    }
+  } else if (bear.state === 'onPiece') {
+    // il glisse vers le bord, s'accroche en se penchant en arrière
+    const a = p0.cur.angle;
+    bear.bx = lerp(bear.attachX, p0.right - 6, clamp01(a / 22));
+    placeBear(bear.bx, surfFn(bear.bx), -a * 0.6);
+    if (a > 20) {
+      // il lâche : on calcule sa position réelle et il tombe
+      const rad = a * Math.PI / 180, lx = bear.bx - p0.px, ly = surfFn(bear.bx) - p0.py;
+      bear.wx = p0.px + lx * Math.cos(rad) - ly * Math.sin(rad) + p0.cur.dx;
+      bear.wy = p0.py + lx * Math.sin(rad) + ly * Math.cos(rad) + p0.cur.dy;
+      bear.rot = a * 0.4; bear.vx = 30; bear.vy = -40;
+      $('bearLayer').appendChild(bear.g);
+      bear.state = 'falling';
+      bear.inner.classList.remove('bear-scared');
+    }
+  } else if (bear.state === 'falling') {
+    bear.vy += 420 * dt;
+    bear.wx += bear.vx * dt; bear.wy += bear.vy * dt; bear.rot += 140 * dt;
+    placeBear(bear.wx, bear.wy, bear.rot);
+    if (bear.wy > waterLevel + 6) {
+      bear.state = 'sinking'; bear.sinkStart = now;
+      splashAt(bear.wx, 1.2);
+      Sound.splash(1.2);
+    }
+  } else if (bear.state === 'sinking') {
+    const u = (now - bear.sinkStart) / 1000;
+    bear.wy += 18 * dt; bear.rot += 25 * dt;
+    bear.g.style.opacity = Math.max(0, 1 - u / 2.4);
+    placeBear(bear.wx, bear.wy, bear.rot);
+    if (u > 1.4 && !bear.dead) { bear.dead = true; showSkull(bear.wx, waterLevel - 40); Sound.death(); }
+  }
+}
+// Tête de mort qui remonte à la surface, lumineuse
+function showSkull(x, y) {
+  const outer = svgEl('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, filter: 'url(#glow)' }, $('skullLayer'));
+  [0, 0.6, 1.2].forEach((d) => {
+    const r = svgEl('ellipse', { class: 'skull-ring', cx: 0, cy: 40, rx: 50, ry: 8 }, outer);
+    r.style.animationDelay = d + 's';
+  });
+  const g = svgEl('g', { class: 'skull' }, outer);
+  const bone = (x1, y1, x2, y2) => {
+    svgEl('line', { x1, y1, x2, y2, stroke: '#E8EEF3', 'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+    [[x1, y1], [x2, y2]].forEach(([cx, cy]) => svgEl('circle', { cx, cy, r: 3.6, fill: '#E8EEF3' }, g));
+  };
+  bone(-22, 24, 22, 8); bone(-22, 8, 22, 24);
+  svgEl('circle', { cx: 0, cy: -6, r: 17, fill: '#F4F7FA' }, g);
+  svgEl('rect', { x: -10, y: 4, width: 20, height: 13, rx: 4, fill: '#F4F7FA' }, g);
+  svgEl('ellipse', { cx: -6.5, cy: -5, rx: 5, ry: 5.6, fill: '#0C1322' }, g);
+  svgEl('ellipse', { cx: 6.5, cy: -5, rx: 5, ry: 5.6, fill: '#0C1322' }, g);
+  svgEl('path', { d: 'M0,2 l-2.6,4.4 h5.2z', fill: '#0C1322' }, g);
+  [-5, 0, 5].forEach((tx) => svgEl('line', { x1: tx, y1: 11, x2: tx, y2: 17, stroke: '#0C1322', 'stroke-width': 1.4 }, g));
 }
 function replayIce() {
   buildIce();

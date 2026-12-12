@@ -199,6 +199,19 @@ const Sound = (() => {
     o.connect(g); out(g, 0.8); o.start(end); o.stop(end + 4.5);
   }
 
+  /* Mort de l'ours : glas grave et lointain, note qui descend */
+  function death() {
+    if (!ok()) return;
+    const t = ctx.currentTime;
+    [[110, 0], [103.8, 1.4], [98, 2.8]].forEach(([f, d]) => {
+      [1, 2.76, 5.4].forEach((h, k) => {            // partiels de cloche
+        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * h;
+        const g = ctx.createGain(); env(g, t + d, 0.01, 0.22 / (k + 1), 3.2 - k * 0.8);
+        o.connect(g); out(g, 0.9); o.start(t + d); o.stop(t + d + 3.5);
+      });
+    });
+  }
+
   function setMuted(m) {
     muted = m;
     localStorage.setItem('tc-muted', m ? '1' : '0');
@@ -206,7 +219,7 @@ const Sound = (() => {
   }
 
   return {
-    init, voidSuck, startHit, startDrone, setTension, stopDrone, tick, swell, crack, splash, alarm,
+    init, death, voidSuck, startHit, startDrone, setTension, stopDrone, tick, swell, crack, splash, alarm,
     setMuted, isMuted: () => muted, toggle: () => setMuted(!muted)
   };
 })();
