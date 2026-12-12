@@ -13,4 +13,5 @@ puis colle-le dans `js/main.js` à la ligne `const CANVA_URL = '';`.
 
 ## Raccourcis pendant la présentation
 - `Espace` : pause / reprise du chrono
+- `←` / `→` : reculer / avancer de 10 secondes (aussi avec les boutons ‹ 10 s et 10 s ›)
 - Bouton **Démo ×20** : accélère le chrono pour tester

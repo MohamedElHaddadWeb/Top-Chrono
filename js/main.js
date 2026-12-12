@@ -69,6 +69,7 @@ function start() {
   const toTop = to.top - barOffset;
   bar.classList.add('show');
   bar.setAttribute('aria-hidden', 'false');
+  $('gauge').classList.add('show');
   const scale = to.height / from.height;
   ghost.animate([
     { transform: 'none' },
@@ -86,6 +87,7 @@ function start() {
     document.body.classList.remove('locked');
     window.scrollTo({ top: 0 });
     setupObservers();
+    placeGauge();
   }, 800);
 }
 
@@ -102,6 +104,21 @@ function toggleSpeed() {
   $('speedBtn').classList.toggle('on', timer.speed !== 1);
   $('speedBtn').textContent = timer.speed === 1 ? 'Démo ×20' : 'Vitesse réelle';
 }
+function skip(ms) {
+  if (!timer.started) return;
+  timer.acc = Math.min(DURATION, Math.max(0, elapsed() + ms));
+  timer.t0 = performance.now();
+  if (finished && timer.acc < DURATION) {   // on revient en arrière après la fin
+    finished = false;
+    timer.running = true;
+    $('pauseBtn').disabled = false;
+    $('pauseBtn').textContent = 'Pause';
+    document.body.classList.remove('finished');
+    $('endTitle').textContent = 'Pendant ce temps, dans le monde :';
+  }
+  const c = $('clock');
+  c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+}
 function reset() {
   location.hash = '';
   location.reload();
@@ -109,12 +126,17 @@ function reset() {
 
 $('startBtn').addEventListener('click', start);
 $('pauseBtn').addEventListener('click', togglePause);
+$('backBtn').addEventListener('click', () => skip(-10000));
+$('fwdBtn').addEventListener('click', () => skip(10000));
 $('speedBtn').addEventListener('click', toggleSpeed);
 $('resetBtn').addEventListener('click', reset);
 $('restartBtn').addEventListener('click', reset);
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea')) return;
-  if (e.code === 'Space' && timer.started) { e.preventDefault(); togglePause(); }
+  if (!timer.started) return;
+  if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+  if (e.code === 'ArrowLeft') { e.preventDefault(); skip(-10000); }
+  if (e.code === 'ArrowRight') { e.preventDefault(); skip(10000); }
 });
 
 /* ---------- Sablier ---------- */
@@ -153,7 +175,7 @@ function setupObservers() {
   const rev = new IntersectionObserver((entries) => {
     entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('visible'); rev.unobserve(en.target); } });
   }, { threshold: 0.15 });
-  document.querySelectorAll('.counter, .results, .canva-box, .ice-layout').forEach((el) => { el.classList.add('reveal'); rev.observe(el); });
+  document.querySelectorAll('.counter, .results, .canva-box').forEach((el) => { el.classList.add('reveal'); rev.observe(el); });
 }
 
 /* ---------- Canva ---------- */
@@ -278,59 +300,94 @@ document.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('cl
 }));
 
 /* ---------- Banquise ---------- */
-const CHUNKS = [[60, 190], [190, 300], [300, 420], [420, 540], [540, 650], [650, 770], [770, 900]];
-const FALL_ORDER = [6, 0, 5, 1, 4, 2, 3]; // ordre dans lequel les blocs tombent
+// Le corps de la banquise reste en place ; 4 blocs se détachent un par un (de droite à gauche)
+const SLABS = [[380, 480], [480, 580], [580, 680], [680, 790]];
+const TOP_Y = [148, 156, 146, 152, 160];          // hauteur du dessus aux bords des blocs
 const ICE_LINES = [
   "La glace de mer réfléchit le soleil. Quand elle fond, l'océan sombre absorbe la chaleur, et la fonte s'accélère.",
   'Chaque seconde, environ 12 600 tonnes de glace disparaissent des calottes du Groenland et de l’Antarctique.',
-  "Cette eau fait monter le niveau des mers, et menace les côtes où vivent des centaines de millions de personnes."
+  "Cette eau fait monter le niveau des mers, et menace les côtes où vivent des centaines de millions de personnes.",
+  'Ce qui a mis des milliers d’années à se former peut disparaître en quelques décennies.'
 ];
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const el = document.createElementNS(NS, tag);
+  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  parent.appendChild(el);
+  return el;
+}
+// Dessine un morceau de glace : face, dessus enneigé, strates
+function drawIce(parent, x1, x2, y1, y2, frontSlant) {
+  const mid = (x1 + x2) / 2, ymid = Math.min(y1, y2) - 6;
+  svgEl('polygon', { class: 'ice-face', points: `${x1},${y1} ${mid},${ymid} ${x2},${y2} ${x2 + frontSlant},296 ${mid},312 ${x1},302` }, parent);
+  svgEl('polygon', { class: 'ice-top', points: `${x1},${y1} ${mid},${ymid} ${x2},${y2} ${x2},${y2 + 12} ${mid},${ymid + 14} ${x1},${y1 + 12}` }, parent);
+  [205, 235].forEach((y, k) => svgEl('path', { class: 'ice-strata', d: `M${x1 + 4},${y + k * 3} Q${mid},${y + 8} ${x2 - 4},${y - 2}` }, parent));
+}
 function buildIce() {
-  const NS = 'http://www.w3.org/2000/svg';
-  CHUNKS.forEach(([a, b], i) => {
-    const top = 205 - (i % 3) * 9;
-    const poly = document.createElementNS(NS, 'polygon');
-    poly.setAttribute('points', `${a},${top + 8} ${(a + b) / 2},${top} ${b},${top + 4} ${b - 6},258 ${a + 6},262`);
-    poly.setAttribute('class', 'chunk');
-    const dir = i < 3 ? -1 : 1;
-    poly.style.setProperty('--rot', dir * 3 + 'deg');
-    poly.style.setProperty('--dx', dir * 30 + 'px');
-    poly.style.setProperty('--fall', dir * 24 + 'deg');
-    $('chunks').appendChild(poly);
-    if (i > 0) {
-      const crack = document.createElementNS(NS, 'path');
-      crack.setAttribute('d', `M${a},${top} l6,18 l-8,16 l7,20`);
-      crack.setAttribute('class', 'crack');
-      $('cracks').appendChild(crack);
-    }
+  // Corps principal, fixe
+  const body = $('iceBody');
+  svgEl('polygon', { class: 'ice-face', points: '0,158 60,150 130,156 200,144 270,152 330,146 380,148 380,302 320,314 240,306 150,318 70,308 0,316' }, body);
+  svgEl('polygon', { class: 'ice-top', points: '0,158 60,150 130,156 200,144 270,152 330,146 380,148 380,160 330,158 270,164 200,156 130,168 60,162 0,170' }, body);
+  [205, 235].forEach((y) => svgEl('path', { class: 'ice-strata', d: `M0,${y} Q190,${y + 10} 378,${y - 2}` }, body));
+
+  SLABS.forEach(([a, b], i) => {
+    const g = svgEl('g', { class: 'slab' }, $('slabs'));
+    g.style.setProperty('--dx', 40 + (3 - i) * 25 + 'px');
+    g.style.setProperty('--rot', 22 + i * 6 + 'deg');
+    drawIce(g, a, b, TOP_Y[i], TOP_Y[i + 1], i === SLABS.length - 1 ? 14 : 0);
+    // fissure sur le bord gauche du bloc
+    svgEl('path', { class: 'crack', id: 'crack' + i, d: `M${a},${TOP_Y[i] - 2} l7,26 l-9,24 l8,28 l-6,30 l4,22` }, $('slabs'));
+    svgEl('ellipse', { class: 'splash', id: 'splash' + i, cx: (a + b) / 2 + 60, cy: 262, rx: 70, ry: 10 }, $('splashes'));
   });
   // Barre du chrono : 10 segments = 10 minutes
   $('collapseBar').innerHTML = Array.from({ length: 10 }, () => '<div class="seg"></div>').join('');
 }
 
+// Progression qui ne fait qu'avancer : la glace ne se "reconstruit" pas en remontant
+let iceProgress = 0;
 let lastLine = -1;
-function updateIce(timeProgress) {
-  const sec = $('banquise');
-  const rect = sec.getBoundingClientRect();
+function updateIce() {
+  if (document.body.classList.contains('locked')) return; // page pas encore ouverte
+  const rect = document.querySelector('.ice-scene').getBoundingClientRect();
   const vh = window.innerHeight;
-  const scrollProg = Math.min(1, Math.max(0, (vh * 0.6 - rect.top) / (rect.height - vh * 0.4)));
-  const crack = Math.max(scrollProg, timeProgress * 0.3);
+  const p = Math.min(1, Math.max(0, (vh * 0.85 - rect.top) / (vh * 0.75)));
+  if (p <= iceProgress) return;
+  iceProgress = p;
 
-  const chunks = $('chunks').children;
-  for (let i = 0; i < chunks.length; i++) {
-    const rank = FALL_ORDER.indexOf(i);
-    chunks[i].classList.toggle('fallen', crack > (rank + 1) / 8);
-    chunks[i].classList.toggle('wobble', crack > rank / 8 + 0.04 && crack <= (rank + 1) / 8);
+  const slabs = $('slabs').querySelectorAll('.slab');
+  let fallenCount = 0;
+  for (let k = 0; k < 4; k++) {
+    const i = 3 - k;                       // le bloc le plus à droite tombe en premier
+    const fallAt = 0.22 + k * 0.2;
+    const crackAt = fallAt - 0.12;
+    if (iceProgress > crackAt) $('crack' + i).classList.add('show');
+    if (iceProgress > crackAt + 0.05 && iceProgress <= fallAt) slabs[i].classList.add('shake');
+    if (iceProgress > fallAt && !slabs[i].classList.contains('fallen')) {
+      slabs[i].classList.remove('shake');
+      slabs[i].classList.add('fallen');
+      $('crack' + i).style.opacity = 0;
+      $('splash' + i).classList.add('go');
+    }
+    if (slabs[i].classList.contains('fallen')) fallenCount++;
   }
-  const cracks = $('cracks').children;
-  for (let i = 0; i < cracks.length; i++) cracks[i].classList.toggle('show', crack > 0.03 + i * 0.05);
-
-  const waterY = 250 - crack * 26;
+  const waterY = 262 - fallenCount * 4;
   $('water').setAttribute('y', waterY);
   $('waterLine').setAttribute('y', waterY);
-
-  const line = Math.min(2, Math.floor(crack * 3));
+  const line = Math.min(3, fallenCount);
   if (line !== lastLine) { lastLine = line; $('iceLine').textContent = ICE_LINES[line]; }
+}
+
+/* ---------- Jauge verticale ---------- */
+function placeGauge() { $('gauge').style.top = $('topbar').offsetHeight + 16 + 'px'; }
+window.addEventListener('resize', placeGauge);
+function buildGauge() {
+  $('gaugeTicks').innerHTML = Array.from({ length: 11 }, (_, i) => `<i style="top:calc(${i * 10}% - 1px)"></i>`).join('');
+}
+function updateGauge(p, clock) {
+  const pct = (p * 100).toFixed(2) + '%';
+  $('gaugeFill').style.height = pct;
+  $('gaugeMarker').style.top = pct;
+  $('gaugeLabel').textContent = clock;
 }
 
 function updateBar(e) {
@@ -366,7 +423,8 @@ function loop() {
     $('ce' + i).textContent = v;
   });
   $('iceLost').textContent = fmtNum(ICE_PER_SEC * secs);
-  updateIce(e / DURATION);
+  updateIce();
+  updateGauge(e / DURATION, clock);
   updateBar(e);
 
   if (timer.started && rem <= 0 && !finished) {
@@ -383,5 +441,6 @@ function loop() {
 
 buildCounters();
 buildIce();
+buildGauge();
 renderPeople();
 requestAnimationFrame(loop);

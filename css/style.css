@@ -84,6 +84,27 @@ h2 { margin: 0; font-family: var(--display); font-size: clamp(30px, 4vw, 44px); 
 .controls .muted { color: var(--muted); }
 .controls .on { background: var(--orange); color: #160A04; border-color: var(--orange); }
 
+/* ----- Jauge verticale (gauche) ----- */
+.gauge {
+  position: fixed; left: 14px; top: 80px; bottom: 24px; width: 6px; z-index: 40;
+  border-radius: 3px; background: #1A2236; opacity: 0; transition: opacity .8s;
+}
+.gauge.show { opacity: 1; }
+.gauge-fill { position: absolute; left: 0; right: 0; top: 0; height: 0; border-radius: 3px; background: var(--phase); transition: background 1s; }
+.gauge-ticks { position: absolute; inset: 0; }
+.gauge-ticks i { position: absolute; left: -4px; width: 14px; height: 2px; background: #3A4560; }
+.gauge-marker {
+  position: absolute; left: 50%; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+  background: var(--phase); box-shadow: 0 0 0 4px rgba(7, 10, 18, .9), 0 0 18px var(--phase); transition: background 1s;
+}
+.gauge-marker span {
+  position: absolute; left: 22px; top: 50%; transform: translateY(-50%); padding: 2px 8px; border-radius: 6px;
+  background: rgba(13, 20, 36, .95); border: 1px solid #2A3348; color: var(--text);
+  font-family: var(--display); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.flash { animation: flash .5s; }
+@keyframes flash { 50% { color: var(--orange); } }
+
 /* ----- Sections ----- */
 .section { padding-top: 110px; padding-bottom: 80px; scroll-margin-top: 70px; }
 .section + .section { border-top: 1px solid var(--line); }
@@ -160,15 +181,20 @@ h2 { margin: 0; font-family: var(--display); font-size: clamp(30px, 4vw, 44px); 
 .france strong { color: #0B1220; }
 
 /* Banquise */
-.ice-layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch; position: sticky; top: 90px; }
+.ice-layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch; }
 .ice-scene { flex: 999 1 560px; min-width: 0; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); }
 .ice-scene svg { display: block; width: 100%; height: auto; background: #0C1322; }
-.chunk { transform-box: fill-box; transform-origin: center; transition: transform 1.6s cubic-bezier(.5, 0, .75, 0), opacity 1.6s, fill 1s; fill: #F2FAFF; stroke: #7FB8D9; stroke-width: 1.5; }
-.chunk.wobble { transform: rotate(var(--rot)); transition-timing-function: ease; }
-.chunk.fallen { fill: #9CCBE6; opacity: .5; transform: translate(var(--dx), 150px) rotate(var(--fall)); }
-.crack { stroke: #0C1322; stroke-width: 2.5; fill: none; stroke-dasharray: 80; stroke-dashoffset: 80; transition: stroke-dashoffset .8s; }
+.ice-top { fill: #FFFFFF; }
+.ice-face { fill: #D3EBF8; }
+.ice-strata { stroke: #A9D3EA; stroke-width: 2; fill: none; }
+.slab { transform-box: fill-box; transform-origin: 100% 100%; transition: transform 2.2s cubic-bezier(.55, 0, .75, .3), opacity 2.2s; }
+.slab.shake { animation: iceShake .5s 2; }
+.slab.fallen { transform: translate(var(--dx), 150px) rotate(var(--rot)); opacity: .45; }
+.crack { stroke: #0C1322; stroke-width: 3; fill: none; stroke-linejoin: round; stroke-dasharray: 160; stroke-dashoffset: 160; transition: stroke-dashoffset 1s ease-out; }
 .crack.show { stroke-dashoffset: 0; }
-#water, #waterLine { transition: y 1.2s; }
+.splash { fill: none; stroke: #CFEFFF; stroke-width: 3; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.splash.go { animation: splash 1.3s 1.2s ease-out forwards; }
+#water, #waterLine { transition: y 2s ease; }
 .collapse-box { flex: 1 1 220px; display: flex; gap: 18px; padding: 20px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
 .collapse-bar { width: 44px; min-height: 300px; display: flex; flex-direction: column-reverse; gap: 4px; }
 .seg { flex: 1; border-radius: 6px; background: var(--blue); transition: transform 1.4s cubic-bezier(.5, 0, .75, 0), opacity 1.4s, background 1s; }
@@ -178,7 +204,6 @@ h2 { margin: 0; font-family: var(--display); font-size: clamp(30px, 4vw, 44px); 
 .clock-big { font-family: var(--display); font-weight: 700; font-size: 40px; font-variant-numeric: tabular-nums; }
 .ice-lost { font-family: var(--display); font-weight: 700; font-size: 26px; color: var(--ice); font-variant-numeric: tabular-nums; }
 .ice-line { font-size: 20px; max-width: 760px; margin: 28px 0 0; transition: opacity .4s; }
-.ice-spacer { height: 60vh; }
 
 /* Fin */
 .section.end { background: #000; text-align: center; padding-top: 120px; padding-bottom: 120px; }
@@ -203,13 +228,16 @@ body.finished .end-clock { animation: shake .6s 3; }
 @keyframes heroOut { to { opacity: 0; } }
 @keyframes popIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @keyframes popOut { to { opacity: 0; transform: scale(.9); } }
+@keyframes iceShake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@keyframes splash { 0% { opacity: .9; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.8); } }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 
+@media (max-width: 1400px) {
+  .gauge-marker span { display: none; }
+}
 @media (max-width: 700px) {
   .controls { width: 100%; }
   .controls button { flex: 1; }
-  .ice-layout { position: static; }
-  .ice-spacer { height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }

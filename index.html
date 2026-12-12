@@ -52,12 +52,21 @@
         <a href="#fin" data-section="fin">Fin</a>
       </nav>
       <div class="controls">
+        <button id="backBtn" type="button" title="Reculer de 10 secondes (flèche gauche)" aria-label="Reculer de 10 secondes">‹ 10 s</button>
         <button id="pauseBtn" type="button">Pause</button>
+        <button id="fwdBtn" type="button" title="Avancer de 10 secondes (flèche droite)" aria-label="Avancer de 10 secondes">10 s ›</button>
         <button id="speedBtn" type="button" title="Accélère le chrono pour tester">Démo ×20</button>
         <button id="resetBtn" type="button" class="muted">Réinitialiser</button>
       </div>
     </div>
   </header>
+
+  <!-- ========== Jauge verticale : descend avec les minutes ========== -->
+  <div id="gauge" class="gauge" aria-hidden="true">
+    <div id="gaugeFill" class="gauge-fill"></div>
+    <div id="gaugeTicks" class="gauge-ticks"></div>
+    <div id="gaugeMarker" class="gauge-marker"><span id="gaugeLabel">10:00</span></div>
+  </div>
 
   <main id="content">
 
@@ -149,12 +158,13 @@
         </div>
         <div class="ice-layout">
           <div class="ice-scene">
-            <svg id="iceSvg" viewBox="0 0 1000 420" role="img" aria-label="Une banquise qui se fragmente et tombe dans l'océan">
-              <circle cx="840" cy="80" r="34" fill="#FFB46B" opacity=".85"/>
-              <g id="chunks"></g>
-              <g id="cracks"></g>
-              <rect id="water" x="0" y="250" width="1000" height="200" fill="#123A63" opacity=".92"/>
-              <rect id="waterLine" x="0" y="250" width="1000" height="3" fill="#6FB6E8"/>
+            <svg id="iceSvg" viewBox="0 0 1000 420" role="img" aria-label="Une banquise dont des blocs se détachent et tombent dans l'océan">
+              <circle cx="860" cy="78" r="34" fill="#FFB46B" opacity=".85"/>
+              <g id="iceBody"></g>
+              <g id="slabs"></g>
+              <g id="splashes"></g>
+              <rect id="water" x="0" y="262" width="1000" height="200" fill="#0F3459" opacity=".8"/>
+              <rect id="waterLine" x="0" y="262" width="1000" height="3" fill="#6FB6E8"/>
             </svg>
           </div>
           <div class="collapse-box">
@@ -172,7 +182,6 @@
           </div>
         </div>
         <p id="iceLine" class="ice-line">La glace de mer réfléchit le soleil. Quand elle fond, l'océan sombre absorbe la chaleur, et la fonte s'accélère.</p>
-        <div class="ice-spacer" aria-hidden="true"></div>
       </div>
     </section>
 
