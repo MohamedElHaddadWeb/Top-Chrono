@@ -5,7 +5,8 @@ Site de présentation : **ce qui se passe dans le monde en 10 minutes** (climat,
 ## Structure
 - `index.html` : la page
 - `css/style.css` : le design
-- `js/main.js` : le chrono, les compteurs, le calculateur, la banquise
+- `js/main.js` : le chrono, les compteurs, le globe, le duel Ghana / Islande, le calculateur, la banquise
+- `img/globe.svg` : le globe (Afrique, Europe, Asie)
 
 ## Ajouter la présentation Canva
 Dans Canva : **Partager → Voir tout → Intégrer**, copie le lien qui finit par `?embed`,

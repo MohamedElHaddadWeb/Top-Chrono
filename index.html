@@ -69,6 +69,8 @@
       <nav class="nav" aria-label="Sections">
         <a href="#canva" data-section="canva">Présentation</a>
         <a href="#direct" data-section="direct">En direct</a>
+        <a href="#monde" data-section="monde">Le monde</a>
+        <a href="#toxique" data-section="toxique">Toxique</a>
         <a href="#scroll" data-section="scroll">Le scroll</a>
         <a href="#banquise" data-section="banquise">Banquise</a>
         <a href="#fin" data-section="fin">Fin</a>
@@ -132,6 +134,100 @@
           <div class="wb"><div class="wb-bar danger" style="height:19.5%"></div><b>500 m³</b><span>2030 (prévision)</span></div>
           <div class="wb-line" style="bottom:calc(64px + .3906 * (100% - 64px))"><span>seuil de stress : 1 000 m³</span></div>
           <div class="wb-line red" style="bottom:calc(64px + .1953 * (100% - 64px))"><span>pénurie absolue : 500 m³</span></div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ========== SCÈNE : le globe ========== -->
+    <section id="monde" class="section wrap" data-color="#4FD1C5">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow teal">Vu d'en haut</p>
+          <h2>Cinq pays, cinq réalités</h2>
+          <p class="sub">Un point par pays : le toucher pour voir ce qui s'y passe.</p>
+        </div>
+        <span class="arrival" data-arrival="monde"></span>
+      </div>
+      <div class="world">
+        <div class="globe-wrap">
+          <img class="globe-img" src="img/globe.svg" alt="Globe centré sur l'Afrique, l'Europe et l'Asie" width="600" height="600">
+          <button type="button" class="pin" data-country="maroc" style="left:27.92%;top:46.58%" aria-label="Maroc"><span class="pin-dot"></span><span class="pin-label">Maroc</span></button>
+          <button type="button" class="pin" data-country="espagne" style="left:32.27%;top:40.70%" aria-label="Espagne"><span class="pin-dot"></span><span class="pin-label">Espagne</span></button>
+          <button type="button" class="pin" data-country="france" style="left:37.23%;top:36.30%" aria-label="France"><span class="pin-dot"></span><span class="pin-label">France</span></button>
+          <button type="button" class="pin" data-country="ghana" style="left:29.52%;top:69.07%" aria-label="Ghana"><span class="pin-dot"></span><span class="pin-label">Ghana</span></button>
+          <button type="button" class="pin" data-country="islande" style="left:35.75%;top:20.70%" aria-label="Islande"><span class="pin-dot"></span><span class="pin-label">Islande</span></button>
+        </div>
+        <div id="countryCard" class="country-card">
+          <div class="cc-empty">
+            <span class="cc-hint-dot"></span>
+            <p>Maroc, Espagne, France, Ghana, Islande : chaque point cache une histoire de pollution.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SCÈNE : pollution toxique + Ghana / Islande ========== -->
+    <section id="toxique" class="section toxic" data-color="#C6F432">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow lime">Pollution toxique</p>
+            <h2>Le poison que l'on ne voit pas</h2>
+          </div>
+          <span class="arrival" data-arrival="toxique"></span>
+        </div>
+
+        <div class="tox-hero">
+          <div class="tox-big"><span id="toxDeaths">9 000 000</span><small>décès par an</small></div>
+          <p>La pollution (air, eau, sols, produits chimiques) tue chaque année <b>trois fois plus</b> que le sida, la tuberculose et le paludisme réunis. Soit <b>1 décès sur 6</b> dans le monde.<span class="src">Commission Lancet pollution &amp; santé, 2017 et 2022</span></p>
+        </div>
+
+        <p class="flip-intro">Quatre questions pour le public : toucher une carte pour révéler la réponse.</p>
+        <div class="flips">
+          <button type="button" class="flip"><span class="flip-in">
+            <span class="flip-front"><b>?</b>Combien d'enfants dans le monde ont trop de plomb dans le sang ?</span>
+            <span class="flip-back"><b>1 sur 3</b>Environ 800 millions d'enfants. Batteries recyclées à la main, peintures, fumées : le plomb abîme le cerveau pour toujours.<small>UNICEF &amp; Pure Earth, 2020</small></span>
+          </span></button>
+          <button type="button" class="flip"><span class="flip-in">
+            <span class="flip-front"><b>?</b>Quelle part des déchets électroniques est vraiment recyclée ?</span>
+            <span class="flip-back"><b>22 %</b>Le reste est stocké, brûlé à l'air libre ou envoyé dans des pays plus pauvres.<small>ONU, Global E-waste Monitor 2024</small></span>
+          </span></button>
+          <button type="button" class="flip"><span class="flip-in">
+            <span class="flip-front"><b>?</b>Où trouve-t-on les « polluants éternels » (PFAS) ?</span>
+            <span class="flip-back"><b>Partout</b>Jusque dans l'eau de pluie de l'Antarctique et du Tibet. Ils ne se dégradent presque jamais.<small>Université de Stockholm, 2022</small></span>
+          </span></button>
+          <button type="button" class="flip"><span class="flip-in">
+            <span class="flip-front"><b>?</b>Un seul œuf de poule pondu à Agbogbloshie (Ghana) contient…</span>
+            <span class="flip-back"><b>220×</b>la dose de dioxines tolérable par jour selon l'Europe. Les poules picorent les cendres des câbles brûlés.<small>IPEN &amp; BAN, 2019</small></span>
+          </span></button>
+        </div>
+
+        <div class="duel-head">
+          <p class="eyebrow lime">Étude de cas</p>
+          <h3>Ghana <span>contre</span> Islande</h3>
+          <p class="sub">Deux pays, deux mondes. Le public vote, puis la réponse s'affiche.</p>
+        </div>
+        <div id="duel" class="duel">
+          <div class="duel-progress" id="duelProgress"></div>
+          <p class="duel-q" id="duelQ"></p>
+          <div class="duel-sides">
+            <button type="button" class="side gh" data-side="gh">
+              <span class="side-name">Ghana</span>
+              <span class="side-bar"><i></i></span>
+              <span class="side-val"></span>
+            </button>
+            <button type="button" class="side is" data-side="is">
+              <span class="side-name">Islande</span>
+              <span class="side-bar"><i></i></span>
+              <span class="side-val"></span>
+            </button>
+          </div>
+          <p class="duel-note" id="duelNote"></p>
+          <div class="duel-foot">
+            <span id="duelScore" class="duel-score"></span>
+            <button type="button" id="duelNext" class="btn-ghost" hidden>Question suivante</button>
+          </div>
         </div>
       </div>
     </section>
@@ -248,7 +344,7 @@
         <div id="endCounters" class="end-counters"></div>
         <p class="end-text">Réduire son temps d'écran, garder son téléphone plus longtemps, couper la lecture automatique : chaque minute compte.</p>
         <button id="restartBtn" type="button" class="btn-ghost">Recommencer</button>
-        <p class="sources">Sources : Global Carbon Budget 2025 (CO₂ total 42,2 Gt/an) · NASA GRACE 2002-2025 (Groenland ≈ 264 Gt/an, Antarctique ≈ 135 Gt/an) · PNUE (≈ 11 Mt de plastique/an dans l'océan) · WRI Global Forest Watch 2024 (forêt tropicale primaire : ≈ 18 terrains de foot/min) · OMS (6,7 M de décès/an liés à la pollution de l'air) · AIE (1 h de vidéo en ligne ≈ 36 g CO₂) · ADEME (voiture thermique moyenne ≈ 142 g CO₂e/km) · HCP, RGPH 2024 (36,8 M d'habitants au Maroc). Les compteurs ramènent ces moyennes annuelles à la seconde.</p>
+        <p class="sources">Sources : Global Carbon Budget 2025 (CO₂ total 42,2 Gt/an) · NASA GRACE 2002-2025 (Groenland ≈ 264 Gt/an, Antarctique ≈ 135 Gt/an) · PNUE (≈ 11 Mt de plastique/an dans l'océan) · Crowther et al., Nature 2015 (≈ 15 milliards d'arbres abattus/an) · Commission Lancet 2022 (≈ 9 M de décès/an liés à la pollution) · ONU Global E-waste Monitor 2024 · PNUE Food Waste Index 2024 · IPEN/BAN 2019 (œufs d'Agbogbloshie) · UNICEF & Pure Earth 2020 (plomb) · IQAir 2023 · Global Carbon Budget (CO₂ par habitant) · AIE (1 h de vidéo en ligne ≈ 36 g CO₂) · ADEME (voiture thermique moyenne ≈ 142 g CO₂e/km) · HCP, RGPH 2024 (36,8 M d'habitants au Maroc). Les compteurs ramènent ces moyennes annuelles à la seconde.</p>
       </div>
     </section>
   </main>

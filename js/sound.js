@@ -179,56 +179,71 @@ const Sound = (() => {
     n.connect(lp).connect(g); out(g, 0.6); n.start(t); n.stop(t + 2);
   }
 
-  /* Fin du chrono : montée inversée → deux « BRAAAM » de cinéma → battements de cœur → sifflement d'oreille */
   function distortion(amount) {
     const c = new Float32Array(1024);
     for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; c[i] = (1 + amount) * x / (1 + amount * Math.abs(x)); }
     const w = ctx.createWaveShaper(); w.curve = c; w.oversample = '4x'; return w;
   }
-  function braam(t, dur) {
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3;
-    lp.frequency.setValueAtTime(120, t);
-    lp.frequency.exponentialRampToValueAtTime(1600, t + 0.35);
-    lp.frequency.exponentialRampToValueAtTime(200, t + dur);
-    const dist = distortion(6);
-    const g = ctx.createGain(); env(g, t, 0.06, 0.5, dur);
-    lp.connect(dist).connect(g); out(g, 0.8);
-    [[43.65, 'sawtooth'], [43.9, 'sawtooth'], [87.3, 'sawtooth'], [130.8, 'square'], [21.8, 'sine']].forEach(([f, type]) => {
-      const o = ctx.createOscillator(); o.type = type; o.frequency.value = f;
-      o.frequency.setValueAtTime(f, t + dur * 0.6);
-      o.frequency.exponentialRampToValueAtTime(f * 0.94, t + dur);   // le son s'affaisse
-      o.connect(lp); o.start(t); o.stop(t + dur + 0.2);
-    });
-  }
-  function heartbeat(t, vol) {
-    [0, 0.22].forEach((d, k) => {
-      const o = ctx.createOscillator(); o.type = 'sine';
-      o.frequency.setValueAtTime(70, t + d); o.frequency.exponentialRampToValueAtTime(38, t + d + 0.18);
-      const g = ctx.createGain(); env(g, t + d, 0.008, vol * (k ? 0.7 : 1), 0.25);
-      o.connect(g); out(g, 0.2); o.start(t + d); o.stop(t + d + 0.35);
-    });
-  }
+  /* Fin du chrono : montée inversée → deux « BRAAAM » de cinéma → battements de cœur → sifflement d'oreille */
+  /* Fin du chrono (≈ 7 s) : tic-tac qui s'emballe → silence → impact → accord sombre qui « ralentit » comme une bande qui s'arrête */
   function alarm() {
     if (!ok()) return;
-    stopDrone(1.2);
+    stopDrone(0.8);
     const t = ctx.currentTime;
-    // 1. montée inversée (souffle aspiré de plus en plus fort)
-    const n = ctx.createBufferSource(); n.buffer = noiseBuffer(2);
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
-    bp.frequency.setValueAtTime(200, t); bp.frequency.exponentialRampToValueAtTime(4000, t + 1.6);
+    // 1. tic-tac de plus en plus rapide (0 → 1,5 s)
+    let d = 0, gap = 0.26;
+    for (let i = 0; i < 14 && d < 1.45; i++) {
+      const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = i % 2 ? 1500 : 1950;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+      const g = ctx.createGain(); env(g, t + d, 0.002, 0.08 + i * 0.012, 0.045);
+      o.connect(hp).connect(g); out(g, 0.25); o.start(t + d); o.stop(t + d + 0.08);
+      d += gap; gap *= 0.8;
+    }
+    // souffle qui monte sous le tic-tac, coupé net
+    const n = ctx.createBufferSource(); n.buffer = noiseBuffer(1.6);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(5000, t + 1.5);
     const ng = ctx.createGain(); ng.gain.setValueAtTime(0.0001, t);
-    ng.gain.exponentialRampToValueAtTime(0.6, t + 1.6); ng.gain.linearRampToValueAtTime(0, t + 1.65);
-    n.connect(bp).connect(ng); out(ng, 0.5); n.start(t); n.stop(t + 1.7);
-    // 2. deux impacts massifs
-    braam(t + 1.65, 3.2);
-    braam(t + 5.2, 4.2);
-    // 3. un cœur qui ralentit puis s'arrête
-    [9.8, 11, 12.5, 14.4].forEach((d, k) => heartbeat(t + d, 0.9 - k * 0.18));
-    // 4. sifflement aigu, comme après une explosion, qui s'éteint
-    const s1 = ctx.createOscillator(); s1.type = 'sine'; s1.frequency.value = 6200;
-    const sg = ctx.createGain(); sg.gain.setValueAtTime(0.0001, t + 9.5);
-    sg.gain.exponentialRampToValueAtTime(0.03, t + 10.5); sg.gain.exponentialRampToValueAtTime(0.0001, t + 17);
-    s1.connect(sg); out(sg, 0.3); s1.start(t + 9.5); s1.stop(t + 17.2);
+    ng.gain.exponentialRampToValueAtTime(0.45, t + 1.5); ng.gain.linearRampToValueAtTime(0, t + 1.52);
+    n.connect(bp).connect(ng); out(ng, 0.3); n.start(t); n.stop(t + 1.6);
+
+    const T = t + 1.65;   // 2. impact après un court silence
+    const sub = ctx.createOscillator(); sub.type = 'sine';
+    sub.frequency.setValueAtTime(130, T); sub.frequency.exponentialRampToValueAtTime(28, T + 1.8);
+    const sg = ctx.createGain(); env(sg, T, 0.005, 1.2, 2.2);
+    sub.connect(sg); out(sg, 0.3); sub.start(T); sub.stop(T + 2.4);
+    const hit = ctx.createBufferSource(); hit.buffer = noiseBuffer(1);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(3000, T); lp.frequency.exponentialRampToValueAtTime(120, T + 0.8);
+    const hg = ctx.createGain(); env(hg, T, 0.003, 0.7, 0.9);
+    hit.connect(lp).connect(hg); out(hg, 0.9); hit.start(T); hit.stop(T + 1);
+
+    // 3. accord sombre (ré mineur + triton) qui se tord vers le grave jusqu'à 7 s
+    const end = t + 7;
+    const shaper = distortion(2.5);
+    const flp = ctx.createBiquadFilter(); flp.type = 'lowpass'; flp.Q.value = 2;
+    flp.frequency.setValueAtTime(2600, T); flp.frequency.exponentialRampToValueAtTime(260, end);
+    const cg = ctx.createGain(); cg.gain.setValueAtTime(0.0001, T);
+    cg.gain.exponentialRampToValueAtTime(0.32, T + 0.04);
+    cg.gain.setValueAtTime(0.32, T + 1.2);
+    cg.gain.exponentialRampToValueAtTime(0.0001, end);
+    shaper.connect(flp).connect(cg); out(cg, 0.9);
+    [73.4, 146.8, 174.6, 220, 207.7, 293.7].forEach((f, i) => {
+      [-6, 6].forEach((cents) => {
+        const o = ctx.createOscillator(); o.type = i === 0 ? 'sine' : 'sawtooth';
+        o.frequency.value = f; o.detune.value = cents;
+        o.frequency.setValueAtTime(f, T + 1.1);
+        o.frequency.exponentialRampToValueAtTime(f * 0.42, end);   // « la bande ralentit »
+        const og = ctx.createGain(); og.gain.value = i === 0 ? 0.5 : 0.11;
+        o.connect(og).connect(shaper); o.start(T); o.stop(end + 0.1);
+      });
+    });
+    // 4. une cloche métallique, dernier écho du temps
+    [1, 2.76, 5.4, 8.9].forEach((h, k) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = 587 * h;
+      const g = ctx.createGain(); env(g, T, 0.004, 0.16 / (k + 1), 4.8 - k);
+      o.connect(g); out(g, 1); o.start(T); o.stop(T + 5.3);
+    });
   }
 
   /* Mort de l'ours : glas grave et lointain, note qui descend */

@@ -13,8 +13,8 @@ const COUNTERS = [
   { label: 'CO₂ émis dans le monde', perSec: 42.2e9 / SECONDS_PER_YEAR, unit: 'tonnes de CO₂', src: 'Global Carbon Budget 2025' },
   { label: 'Glace perdue (Groenland + Antarctique)', perSec: 399e9 / SECONDS_PER_YEAR, unit: 'tonnes de glace', src: 'NASA GRACE / GRACE-FO' },
   { label: "Plastique arrivé dans l'océan", perSec: 11e9 / SECONDS_PER_YEAR, unit: 'kg de plastique', src: 'PNUE' },
-  { label: 'Forêt tropicale primaire détruite', perSec: 18 / 60, unit: 'terrains de football', src: 'WRI Global Forest Watch 2024', decimals: 1 },
-  { label: "Décès liés à la pollution de l'air", perSec: 6.7e6 / SECONDS_PER_YEAR, unit: 'personnes', src: 'OMS', floor: true },
+  { label: 'Arbres abattus dans le monde', perSec: 15e9 / SECONDS_PER_YEAR, unit: 'arbres (≈ 15 milliards par an)', src: 'Crowther et al., Nature 2015' },
+  { label: 'Décès causés par la pollution (air, eau, sols, produits toxiques)', perSec: 9e6 / SECONDS_PER_YEAR, unit: 'personnes : 1 décès sur 6 dans le monde', src: 'Commission Lancet pollution & santé, 2022', floor: true },
   { label: 'Déchets électroniques produits', perSec: 62e9 / SECONDS_PER_YEAR, unit: 'kg (téléphones, écrans, câbles…)', src: 'ONU, Global E-waste Monitor 2024' },
   { label: 'Nourriture gaspillée', perSec: 1.05e9 / SECONDS_PER_YEAR, unit: 'tonnes de nourriture', src: 'PNUE, Food Waste Index 2024' }
 ];
@@ -818,3 +818,166 @@ buildGauge();
 $('replayIce').addEventListener('click', replayIce);
 renderPeople();
 requestAnimationFrame(loop);
+
+/* ---------- Le globe : un point par pays ---------- */
+const COUNTRIES = {
+  maroc: {
+    name: 'Maroc', color: '#FF8A3D', title: "L'eau qui manque",
+    big: '6 ans', bigText: 'de sécheresse d’affilée (2018-2024)',
+    facts: [
+      'Environ 600 m³ d’eau par habitant et par an : sous le seuil de pénurie (1 000 m³).',
+      'Début 2024, les barrages étaient remplis à moins de 30 %.',
+      'Bonne nouvelle : depuis 2016, la loi « zéro mika » interdit les sacs plastiques.'
+    ],
+    src: 'Banque mondiale ; ministère de l’Équipement et de l’Eau ; loi 77-15'
+  },
+  espagne: {
+    name: 'Espagne', color: '#FFC14D', title: 'Le désert avance',
+    big: '≈ 75 %', bigText: 'du territoire menacé par la désertification',
+    facts: [
+      'Mar Menor (2019, 2021) : des tonnes de poissons morts, la lagune asphyxiée par les engrais agricoles.',
+      'Été 2022 : environ 11 000 décès liés à la chaleur.',
+      'Octobre 2024 : les inondations de Valence font plus de 220 morts.'
+    ],
+    src: 'Ministère espagnol de la Transition écologique ; Nature Medicine 2023'
+  },
+  france: {
+    name: 'France', color: '#B69CFF', title: 'Des polluants invisibles',
+    big: '≈ 40 000', bigText: 'décès par an liés aux particules fines',
+    facts: [
+      'Chlordécone : plus de 90 % des habitants de Guadeloupe et de Martinique ont ce pesticide dans le sang.',
+      'Au sud de Lyon, consommation des œufs du jardin déconseillée à cause des PFAS (2022).',
+      '2025 : une loi interdit les PFAS dans les cosmétiques et les vêtements à partir de 2026.'
+    ],
+    src: 'Santé publique France ; ARS Auvergne-Rhône-Alpes ; loi du 27 février 2025'
+  },
+  ghana: {
+    name: 'Ghana', color: '#FF5A5A', title: 'La poubelle électronique du monde',
+    big: '220×', bigText: 'la dose de dioxines tolérable, dans un seul œuf d’Agbogbloshie',
+    facts: [
+      'Agbogbloshie (Accra) : câbles et appareils brûlés à l’air libre pour récupérer le cuivre. Fumées de plomb, mercure, dioxines.',
+      'Kantamanto : environ 15 millions de vêtements d’occasion arrivent chaque semaine, près de 40 % finissent en déchets.',
+      'Orpaillage illégal (« galamsey ») : rivières polluées au mercure.'
+    ],
+    src: 'IPEN & BAN 2019 ; The Or Foundation ; Commission des ressources en eau du Ghana',
+    link: true
+  },
+  islande: {
+    name: 'Islande', color: '#7CC4FA', title: 'Propre… mais pas innocente',
+    big: '≈ 100 %', bigText: 'de l’électricité vient de l’eau et de la géothermie',
+    facts: [
+      'Un air parmi les plus purs du monde : 4 µg/m³ de particules fines (OMS : 5 maximum).',
+      'Okjökull : premier glacier déclaré « mort » (2014). Une plaque « Lettre au futur » marque sa disparition.',
+      'Pourtant : ≈ 22 kg de déchets électroniques et 9,7 t de CO₂ par habitant chaque année.'
+    ],
+    src: 'Orkustofnun ; IQAir 2023 ; Global E-waste Monitor 2024 ; Global Carbon Budget',
+    link: true
+  }
+};
+function showCountry(key) {
+  const c = COUNTRIES[key];
+  document.querySelectorAll('.pin').forEach((p) => p.classList.toggle('active', p.dataset.country === key));
+  const card = $('countryCard');
+  card.style.setProperty('--cc', c.color);
+  document.querySelector(`.pin[data-country="${key}"]`).style.setProperty('--pin', c.color);
+  card.innerHTML = `<div class="cc-body">
+    <p class="cc-name">${c.name}</p>
+    <h3 class="cc-title">${c.title}</h3>
+    <div class="cc-big"><b>${c.big}</b><span>${c.bigText}</span></div>
+    <ul class="cc-facts">${c.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
+    <p class="cc-src">Sources : ${c.src}</p>
+    ${c.link ? '<a class="cc-link" href="#toxique">Voir le duel Ghana / Islande →</a>' : ''}
+  </div>`;
+  Sound.tick(true);
+}
+document.querySelectorAll('.pin').forEach((p) => p.addEventListener('click', () => showCountry(p.dataset.country)));
+
+/* ---------- Pollution toxique : chiffre qui monte + cartes à retourner ---------- */
+let toxDone = false;
+new IntersectionObserver((entries, obs) => {
+  if (!entries[0].isIntersecting || toxDone) return;
+  toxDone = true; obs.disconnect();
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / 2200);
+    $('toxDeaths').textContent = fmtNum(Math.round(9e6 * (1 - Math.pow(1 - k, 3))));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}, { threshold: 0.5 }).observe($('toxDeaths'));
+
+document.querySelectorAll('.flip').forEach((f) => f.addEventListener('click', () => {
+  f.classList.toggle('open');
+  if (f.classList.contains('open')) Sound.crack();
+}));
+
+/* ---------- Duel Ghana / Islande ---------- */
+const DUEL = [
+  { q: 'Où l’air est-il le plus pollué ?', gh: 37, is: 3.9, unit: 'µg/m³ de particules fines', answer: 'gh',
+    note: 'L’air d’Accra dépasse <b>7 fois</b> la limite recommandée par l’OMS (5 µg/m³).', src: 'Étude Accra 2019-2020 ; IQAir 2023' },
+  { q: 'Qui émet le plus de CO₂ par habitant ?', gh: 0.6, is: 9.7, unit: 't de CO₂ par an', answer: 'is',
+    note: 'Une personne en Islande émet autant que <b>16 personnes</b> au Ghana.', src: 'Global Carbon Budget' },
+  { q: 'Qui produit le plus de déchets électroniques par habitant ?', gh: 2, is: 22.4, unit: 'kg par an', answer: 'is',
+    note: 'Environ <b>11 fois plus</b> en Islande. Les pays riches jettent le plus.', src: 'ONU, Global E-waste Monitor' },
+  { q: 'Où finissent une grande partie des appareils jetés par les pays riches ?', gh: 'Agbogbloshie', is: 'Recyclés sur place', answer: 'gh',
+    note: 'Exportés comme « produits d’occasion », ils sont <b>démontés et brûlés</b> à la main, souvent par des enfants.', src: 'IPEN & BAN 2019 ; ONU' }
+];
+const duel = { i: 0, score: 0 };
+const fmtVal = (v) => (typeof v === 'number' ? fmtNum(v, 1) : v);
+function renderDuel() {
+  const r = DUEL[duel.i];
+  const box = $('duel');
+  box.classList.remove('revealed');
+  $('duelProgress').innerHTML = DUEL.map((_, k) => `<i class="${k < duel.i ? 'done' : k === duel.i ? 'cur' : ''}"></i>`).join('');
+  $('duelQ').textContent = r.q;
+  box.querySelectorAll('.side').forEach((s) => {
+    s.disabled = false; s.classList.remove('voted', 'right');
+    s.querySelector('.side-bar i').style.width = '0';
+    s.querySelector('.side-val').textContent = '';
+  });
+  $('duelNote').innerHTML = '';
+  $('duelNext').hidden = true;
+  $('duelScore').textContent = duel.i ? `Bonnes réponses du public : ${duel.score} / ${duel.i}` : '';
+}
+function voteDuel(side) {
+  const r = DUEL[duel.i];
+  const box = $('duel');
+  if (box.classList.contains('revealed')) return;
+  box.classList.add('revealed');
+  const ok = side === r.answer;
+  if (ok) duel.score++;
+  const max = typeof r.gh === 'number' ? Math.max(r.gh, r.is) : 1;
+  box.querySelectorAll('.side').forEach((s) => {
+    const k = s.dataset.side, v = r[k];
+    s.disabled = true;
+    s.classList.toggle('voted', k === side);
+    s.classList.toggle('right', k === r.answer);
+    s.querySelector('.side-val').textContent = typeof v === 'number' ? `${fmtVal(v)} ${r.unit}` : v;
+    const w = typeof v === 'number' ? Math.max(3, (v / max) * 100) : (k === r.answer ? 100 : 8);
+    requestAnimationFrame(() => { s.querySelector('.side-bar i').style.width = w + '%'; });
+  });
+  $('duelNote').innerHTML = `${ok ? '✔ Bonne réponse. ' : '✘ Raté. '}${r.note}<span class="src">${r.src}</span>`;
+  $('duelScore').textContent = `Bonnes réponses du public : ${duel.score} / ${duel.i + 1}`;
+  $('duelNext').textContent = duel.i < DUEL.length - 1 ? 'Question suivante' : 'Voir le verdict';
+  $('duelNext').hidden = false;
+  if (ok) Sound.swell(); else Sound.tick(true);
+}
+function verdictDuel() {
+  $('duel').innerHTML = `<div class="verdict">
+    <h4>L’Islande pollue plus.<br><em>Le Ghana respire la fumée.</em></h4>
+    <p>Ceux qui polluent le moins subissent souvent le plus : c’est ce que l’on appelle <b>l’injustice environnementale</b>.</p>
+    <p>Score du public : ${duel.score} / ${DUEL.length}</p>
+    <button type="button" class="btn-ghost" id="duelAgain">Rejouer le duel</button>
+  </div>`;
+  Sound.death();
+  $('duelAgain').addEventListener('click', () => { $('duel').innerHTML = duelTemplate; bindDuel(); duel.i = 0; duel.score = 0; renderDuel(); });
+}
+const duelTemplate = $('duel').innerHTML;
+function bindDuel() {
+  $('duel').querySelectorAll('.side').forEach((s) => s.addEventListener('click', () => voteDuel(s.dataset.side)));
+  $('duelNext').addEventListener('click', () => {
+    if (duel.i < DUEL.length - 1) { duel.i++; renderDuel(); } else verdictDuel();
+  });
+}
+bindDuel();
+renderDuel();
