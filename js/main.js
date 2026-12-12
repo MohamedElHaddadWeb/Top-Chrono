@@ -2,7 +2,7 @@
 
 // Lien de la présentation Canva (Partager → Intégrer → lien qui finit par "?embed").
 // Exemple : 'https://www.canva.com/design/XXXXXXX/view?embed'
-const CANVA_URL = '';
+const CANVA_URL = 'https://canva.link/9c2txpk5glr7g6j';
 
 const DURATION = 10 * 60 * 1000; // 10 minutes
 const CO2_PER_HOUR = 36;         // g de CO₂ par heure de vidéo/scroll (AIE, moyenne mondiale)
@@ -205,17 +205,26 @@ function setupObservers() {
   document.querySelectorAll('.counter, .results, .canva-box').forEach((el) => { el.classList.add('reveal'); rev.observe(el); });
 }
 
-/* ---------- Canva ---------- */
+/* ---------- Canva ----------
+   Lien complet « canva.com/design/…/view » → la présentation s'affiche directement dans la page.
+   Lien court (canva.link/…) → un bouton ouvre la présentation dans un nouvel onglet. */
 if (CANVA_URL) {
   const box = $('canvaBox');
-  box.innerHTML = '';
-  const iframe = document.createElement('iframe');
-  iframe.src = CANVA_URL;
-  iframe.loading = 'lazy';
-  iframe.allowFullscreen = true;
-  iframe.allow = 'fullscreen';
-  iframe.title = 'Présentation';
-  box.appendChild(iframe);
+  const m = CANVA_URL.match(/^https:\/\/www\.canva\.com\/design\/([^/]+)\/([^/?#]+)/);
+  if (m) {
+    box.innerHTML = '';
+    const iframe = document.createElement('iframe');
+    iframe.src = `https://www.canva.com/design/${m[1]}/${m[2]}/view?embed`;
+    iframe.loading = 'lazy';
+    iframe.allowFullscreen = true;
+    iframe.allow = 'fullscreen';
+    iframe.title = 'Présentation';
+    box.appendChild(iframe);
+  } else {
+    box.querySelector('.canva-placeholder span').textContent = 'La présentation s’ouvre dans un nouvel onglet.';
+    box.querySelector('.canva-placeholder').insertAdjacentHTML('beforeend',
+      `<a class="btn-canva" href="${CANVA_URL}" target="_blank" rel="noopener">Ouvrir la présentation</a>`);
+  }
 }
 
 /* ---------- Compteurs en direct ---------- */
