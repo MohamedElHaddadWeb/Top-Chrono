@@ -5,7 +5,7 @@
 const CANVA_URL = '';
 
 const DURATION = 10 * 60 * 1000; // 10 minutes
-const CO2_PER_HOUR = 36;         // g de CO₂ par heure de scroll
+const CO2_PER_HOUR = 36;         // g de CO₂ par heure de vidéo/scroll (AIE, moyenne mondiale)
 
 // Chiffres annuels ramenés à la seconde (voir les sources en bas de page)
 const SECONDS_PER_YEAR = 365 * 24 * 3600;
@@ -208,77 +208,148 @@ function counterValue(c, secs) {
 }
 
 /* ---------- Calculateur du scroll ---------- */
-let people = [{ id: 1, name: '', h: 2 }, { id: 2, name: '', h: 4.5 }, { id: 3, name: '', h: 3 }];
-let nextId = 4;
+const CAR_G_PER_KM = 142;          // voiture thermique moyenne (ADEME)
+const TANGER_TETOUAN_KM = 60;      // trajet routier ≈ 60 km
+const MOROCCO_POP = 36.8e6;        // HCP, RGPH 2024
+
+let people = [{ id: 1, name: '', hours: '' }];
+let nextId = 2;
 let period = 'an';
+let resultsShown = false;
 const PERIODS = { jour: [1, 'par jour'], semaine: [7, 'par semaine'], an: [365, 'par an'] };
 
 const grams = (g) => g >= 1e6 ? fmtNum(g / 1e6, 2) + ' t' : g >= 1000 ? fmtNum(g / 1000, 1) + ' kg' : fmtNum(g) + ' g';
 const hoursTxt = (h) => { const H = Math.floor(h), M = Math.round((h - H) * 60); return M ? `${H} h ${String(M).padStart(2, '0')}` : `${H} h`; };
 const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
+// Accepte "3", "2,5", "2.5", "2h30", "2 h 30"
+function parseHours(txt) {
+  const t = txt.trim().toLowerCase().replace(/\s+/g, '');
+  if (t === '') return null;
+  let m = t.match(/^(\d+)h(\d{1,2})?$/);
+  if (m) return +m[1] + (m[2] ? +m[2] / 60 : 0);
+  m = t.match(/^\d+([.,]\d+)?$/);
+  if (m) return parseFloat(t.replace(',', '.'));
+  return NaN;
+}
+const label = (p, i) => p.name || 'Personne ' + (i + 1);
+
 function renderPeople() {
-  const [mult, label] = PERIODS[period];
-  $('people').innerHTML = people.map((p, i) => `
+  $('people').innerHTML = people.map((p, i) => {
+    const h = parseHours(p.hours);
+    const fill = h > 0 ? Math.min(100, h / 10 * 100) : 0;
+    return `
     <div class="person" data-id="${p.id}">
-      <div class="phone"><div class="phone-fill" style="height:${p.h * 10}%"></div></div>
+      <div class="phone"><div class="phone-fill" style="height:${fill}%"></div></div>
       <div class="person-body">
         <div class="person-top">
-          <strong>${p.name ? esc(p.name) : 'Personne ' + (i + 1)}</strong>
-          <button type="button" class="remove" aria-label="Supprimer personne ${i + 1}">
+          <strong>${esc(label(p, i))}</strong>
+          <button type="button" class="remove" aria-label="Supprimer ${esc(label(p, i))}">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </div>
-        <label>Prénom (facultatif)<input type="text" class="name" value="${esc(p.name)}" placeholder="ex. Lina" maxlength="20"></label>
-        <label>Scroll par jour : <span class="hours">${hoursTxt(p.h)}</span>
-          <input type="range" class="h" min="0" max="10" step="0.5" value="${p.h}"></label>
-        <div class="co2">${grams(p.h * CO2_PER_HOUR * mult)} ${label}</div>
+        <label>Prénom<input type="text" class="name" value="${esc(p.name)}" maxlength="20" autocomplete="off"></label>
+        <label>Temps d'écran par jour
+          <span class="hours-field"><input type="text" class="h" inputmode="decimal" value="${esc(p.hours)}" autocomplete="off"><span>h</span></span>
+        </label>
+        <div class="co2"></div>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
   $('emptyPeople').hidden = people.length > 0;
-  renderResults();
+  refresh();
 }
 
-function renderResults() {
-  const [mult, label] = PERIODS[period];
+// Liste des problèmes ; vide = tout est rempli correctement
+function validate() {
+  const errors = [];
+  if (people.length === 0) errors.push({ msg: 'Ajoute au moins une personne.' });
+  people.forEach((p, i) => {
+    const h = parseHours(p.hours);
+    if (!p.name && h === null) errors.push({ id: p.id, msg: `Personne ${i + 1} n'a ni prénom ni temps d'écran : remplis-la ou supprime-la.` });
+    else if (h === null) errors.push({ id: p.id, msg: `Il manque le temps d'écran de ${p.name}.` });
+    else if (isNaN(h) || h < 0 || h > 24) errors.push({ id: p.id, msg: `Le temps d'écran de ${label(p, i)} n'est pas valide (un nombre entre 0 et 24, par ex. 3 ou 2,5).` });
+  });
+  return errors;
+}
+
+function showErrors(errors) {
+  const box = $('calcError');
+  box.hidden = errors.length === 0;
+  box.innerHTML = errors.map((e) => `<div>${esc(e.msg)}</div>`).join('');
+  const bad = new Set(errors.map((e) => e.id));
+  document.querySelectorAll('.person').forEach((c) => c.classList.toggle('invalid', bad.has(+c.dataset.id)));
+}
+
+// Met à jour les résultats s'ils sont affichés ; les cache si une donnée devient incomplète
+function refresh() {
+  if (!resultsShown) return;
+  const errors = validate();
+  if (errors.length) { hideResults(); return; }
+  computeResults();
+}
+function hideResults() {
+  resultsShown = false;
+  $('resultsBox').hidden = true;
+  $('showResults').textContent = 'Montrer les résultats';
+  document.querySelectorAll('.person .co2').forEach((el) => { el.textContent = ''; });
+}
+
+function computeResults() {
+  const [mult, plabel] = PERIODS[period];
+  const hs = people.map((p) => parseHours(p.hours));
   const n = people.length;
-  const sumH = people.reduce((a, p) => a + p.h, 0);
+  const sumH = hs.reduce((a, h) => a + h, 0);
   const g = sumH * CO2_PER_HOUR * mult;
   const hTot = sumH * mult;
-  $('resLabel').textContent = `${n} personne${n > 1 ? 's' : ''} · ${label}`;
+  document.querySelectorAll('.person').forEach((card, i) => {
+    card.querySelector('.co2').textContent = `${grams(hs[i] * CO2_PER_HOUR * mult)} ${plabel}`;
+  });
+  $('resLabel').textContent = `${n} personne${n > 1 ? 's' : ''} · ${plabel}`;
   $('resTotal').textContent = grams(g);
   $('resHours').textContent = `${hoursTxt(hTot)} d'écran au total`;
   const li = (v, t) => `<li><b>${v}</b><span>${t}</span></li>`;
   $('equivs').innerHTML =
-    li(fmtNum(g / 142, 1), 'km en voiture thermique') +
-    li(fmtNum(g / 142 / 775, 2), 'trajets Paris → Marseille en voiture') +
+    li(fmtNum(g / CAR_G_PER_KM, 1), 'km en voiture thermique') +
+    li(fmtNum(g / CAR_G_PER_KM / TANGER_TETOUAN_KM, 2), 'trajets Tanger → Tétouan en voiture') +
     li(fmtNum(hTot / 24, 1), "jours entiers passés devant l'écran");
   $('instead').innerHTML =
     li(fmtNum(hTot / 6), 'livres lus (≈ 6 h par livre)') +
-    li(fmtNum(hTot / 1.5), 'films vus au cinéma entre amis') +
-    li(fmtNum(hTot / 4), 'randonnées de 4 h en pleine nature');
+    li(fmtNum(hTot / 1.5), 'matchs de foot regardés entre amis') +
+    li(fmtNum(hTot / 4), 'randonnées de 4 h dans le Rif');
   const avg = n ? sumH / n : 0;
-  $('france').textContent = fmtNum(avg * CO2_PER_HOUR * 365 * 68e6 / 1e6) + ' tonnes';
+  $('country').textContent = fmtNum(avg * CO2_PER_HOUR * 365 * MOROCCO_POP / 1e6) + ' tonnes';
 }
 
-// Mise à jour d'une carte sans tout redessiner (le curseur reste fluide)
-function updateCard(card, p) {
-  const [mult, label] = PERIODS[period];
-  card.querySelector('.phone-fill').style.height = p.h * 10 + '%';
-  card.querySelector('.hours').textContent = hoursTxt(p.h);
-  card.querySelector('.co2').textContent = `${grams(p.h * CO2_PER_HOUR * mult)} ${label}`;
-  const idx = people.indexOf(p);
-  card.querySelector('.person-top strong').textContent = p.name || 'Personne ' + (idx + 1);
-}
+$('showResults').addEventListener('click', () => {
+  if (resultsShown) { hideResults(); showErrors([]); return; }
+  const errors = validate();
+  showErrors(errors);
+  if (errors.length) return;
+  resultsShown = true;
+  $('resultsBox').hidden = false;
+  $('showResults').textContent = 'Masquer les résultats';
+  computeResults();
+  $('resultsBox').classList.remove('appear'); void $('resultsBox').offsetWidth; $('resultsBox').classList.add('appear');
+});
 
 $('people').addEventListener('input', (e) => {
   const card = e.target.closest('.person');
   if (!card) return;
   const p = people.find((x) => x.id === +card.dataset.id);
-  if (e.target.classList.contains('h')) p.h = parseFloat(e.target.value);
-  if (e.target.classList.contains('name')) p.name = e.target.value.trim();
-  updateCard(card, p);
-  renderResults();
+  const i = people.indexOf(p);
+  if (e.target.classList.contains('h')) {
+    p.hours = e.target.value;
+    const h = parseHours(p.hours);
+    card.querySelector('.phone-fill').style.height = (h > 0 ? Math.min(100, h * 10) : 0) + '%';
+  }
+  if (e.target.classList.contains('name')) {
+    p.name = e.target.value.trim();
+    card.querySelector('.person-top strong').textContent = label(p, i);
+  }
+  // si un message d'erreur est affiché, il se met à jour pendant qu'on corrige
+  if (!$('calcError').hidden) showErrors(validate());
+  refresh();
 });
 $('people').addEventListener('click', (e) => {
   const btn = e.target.closest('.remove');
@@ -288,25 +359,35 @@ $('people').addEventListener('click', (e) => {
   setTimeout(() => {
     people = people.filter((x) => x.id !== +card.dataset.id);
     renderPeople();
+    if (!$('calcError').hidden) showErrors(validate());
   }, 230);
 });
-$('addPerson').addEventListener('click', () => { people.push({ id: nextId++, name: '', h: 3 }); renderPeople(); });
-$('addFive').addEventListener('click', () => { for (let k = 0; k < 5; k++) people.push({ id: nextId++, name: '', h: 3 }); renderPeople(); });
-$('clearPeople').addEventListener('click', () => { people = []; renderPeople(); });
+function addPeople(k) {
+  for (let j = 0; j < k; j++) people.push({ id: nextId++, name: '', hours: '' });
+  renderPeople();
+  const inputs = document.querySelectorAll('.person .name');
+  inputs[inputs.length - k].focus({ preventScroll: true });
+}
+$('addPerson').addEventListener('click', () => addPeople(1));
+$('addFive').addEventListener('click', () => addPeople(5));
+$('clearPeople').addEventListener('click', () => { people = []; hideResults(); showErrors([]); renderPeople(); });
 document.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('click', () => {
   period = b.dataset.period;
   document.querySelectorAll('[data-period]').forEach((x) => x.classList.toggle('active', x === b));
-  renderPeople();
+  refresh();
 }));
 
 /* ---------- Banquise ---------- */
-// Le corps de la banquise reste en place ; 4 blocs se détachent un par un (de droite à gauche)
-const SLABS = [[380, 480], [480, 580], [580, 680], [680, 790]];
-const TOP_Y = [148, 156, 146, 152, 160];          // hauteur du dessus aux bords des blocs
+// Le corps de gauche reste en place ; 8 blocs se détachent un par un, de droite à gauche,
+// pendant environ 20 secondes dès que la banquise apparaît à l'écran.
+const SLAB_EDGES = [360, 415, 470, 525, 580, 635, 690, 745, 800];
+const TOP_Y = [148, 154, 146, 152, 158, 147, 155, 150, 156];
+const ICE_START = 0.8;      // s avant la première fissure
+const ICE_STEP = 2.4;       // s entre deux blocs
 const ICE_LINES = [
   "La glace de mer réfléchit le soleil. Quand elle fond, l'océan sombre absorbe la chaleur, et la fonte s'accélère.",
   'Chaque seconde, environ 12 600 tonnes de glace disparaissent des calottes du Groenland et de l’Antarctique.',
-  "Cette eau fait monter le niveau des mers, et menace les côtes où vivent des centaines de millions de personnes.",
+  "Cette eau fait monter le niveau des mers, et menace les côtes du monde entier, y compris celles du Maroc.",
   'Ce qui a mis des milliers d’années à se former peut disparaître en quelques décennies.'
 ];
 const NS = 'http://www.w3.org/2000/svg';
@@ -318,63 +399,87 @@ function svgEl(tag, attrs, parent) {
 }
 // Dessine un morceau de glace : face, dessus enneigé, strates
 function drawIce(parent, x1, x2, y1, y2, frontSlant) {
-  const mid = (x1 + x2) / 2, ymid = Math.min(y1, y2) - 6;
-  svgEl('polygon', { class: 'ice-face', points: `${x1},${y1} ${mid},${ymid} ${x2},${y2} ${x2 + frontSlant},296 ${mid},312 ${x1},302` }, parent);
-  svgEl('polygon', { class: 'ice-top', points: `${x1},${y1} ${mid},${ymid} ${x2},${y2} ${x2},${y2 + 12} ${mid},${ymid + 14} ${x1},${y1 + 12}` }, parent);
-  [205, 235].forEach((y, k) => svgEl('path', { class: 'ice-strata', d: `M${x1 + 4},${y + k * 3} Q${mid},${y + 8} ${x2 - 4},${y - 2}` }, parent));
+  const mid = (x1 + x2) / 2, ymid = Math.min(y1, y2) - 4;
+  svgEl('polygon', { class: 'ice-face', points: `${x1},${y1} ${mid},${ymid} ${x2},${y2} ${x2 + frontSlant},296 ${mid},310 ${x1},302` }, parent);
+  svgEl('polygon', { class: 'ice-top', points: `${x1},${y1} ${mid},${ymid} ${x2},${y2} ${x2},${y2 + 12} ${mid},${ymid + 13} ${x1},${y1 + 12}` }, parent);
+  [205, 235].forEach((y, k) => svgEl('path', { class: 'ice-strata', d: `M${x1},${y + k * 2} Q${mid},${y + 5} ${x2},${y - 1}` }, parent));
 }
+let slabEls = [];
 function buildIce() {
-  // Corps principal, fixe
   const body = $('iceBody');
-  svgEl('polygon', { class: 'ice-face', points: '0,158 60,150 130,156 200,144 270,152 330,146 380,148 380,302 320,314 240,306 150,318 70,308 0,316' }, body);
-  svgEl('polygon', { class: 'ice-top', points: '0,158 60,150 130,156 200,144 270,152 330,146 380,148 380,160 330,158 270,164 200,156 130,168 60,162 0,170' }, body);
-  [205, 235].forEach((y) => svgEl('path', { class: 'ice-strata', d: `M0,${y} Q190,${y + 10} 378,${y - 2}` }, body));
+  body.innerHTML = ''; $('slabs').innerHTML = ''; $('splashes').innerHTML = '';
+  svgEl('polygon', { class: 'ice-face', points: '0,158 60,150 130,156 200,144 270,152 330,146 360,148 360,302 320,314 240,306 150,318 70,308 0,316' }, body);
+  svgEl('polygon', { class: 'ice-top', points: '0,158 60,150 130,156 200,144 270,152 330,146 360,148 360,160 330,158 270,164 200,156 130,168 60,162 0,170' }, body);
+  [205, 235].forEach((y) => svgEl('path', { class: 'ice-strata', d: `M0,${y} Q180,${y + 10} 360,${y - 2}` }, body));
 
-  SLABS.forEach(([a, b], i) => {
+  slabEls = [];
+  for (let i = 0; i < SLAB_EDGES.length - 1; i++) {
+    const a = SLAB_EDGES[i], b = SLAB_EDGES[i + 1];
     const g = svgEl('g', { class: 'slab' }, $('slabs'));
-    g.style.setProperty('--dx', 40 + (3 - i) * 25 + 'px');
-    g.style.setProperty('--rot', 22 + i * 6 + 'deg');
-    drawIce(g, a, b, TOP_Y[i], TOP_Y[i + 1], i === SLABS.length - 1 ? 14 : 0);
-    // fissure sur le bord gauche du bloc
-    svgEl('path', { class: 'crack', id: 'crack' + i, d: `M${a},${TOP_Y[i] - 2} l7,26 l-9,24 l8,28 l-6,30 l4,22` }, $('slabs'));
-    svgEl('ellipse', { class: 'splash', id: 'splash' + i, cx: (a + b) / 2 + 60, cy: 262, rx: 70, ry: 10 }, $('splashes'));
-  });
-  // Barre du chrono : 10 segments = 10 minutes
+    g.style.setProperty('--dx', 30 + (i % 3) * 18 + 'px');
+    g.style.setProperty('--rot', 18 + (i % 4) * 7 + 'deg');
+    drawIce(g, a, b, TOP_Y[i], TOP_Y[i + 1], i === SLAB_EDGES.length - 2 ? 12 : 0);
+    const crack = svgEl('path', { class: 'crack', d: `M${a},${TOP_Y[i] - 2} l5,22 l-7,20 l6,24 l-5,26 l4,40 l-3,20` }, $('slabs'));
+    const splash = svgEl('ellipse', { class: 'splash', cx: (a + b) / 2 + 45, cy: 262, rx: 55, ry: 9 }, $('splashes'));
+    slabEls.push({ g, crack, splash, a, b, top: Math.min(TOP_Y[i], TOP_Y[i + 1]) });
+  }
   $('collapseBar').innerHTML = Array.from({ length: 10 }, () => '<div class="seg"></div>').join('');
 }
 
-// Progression qui ne fait qu'avancer : la glace ne se "reconstruit" pas en remontant
-let iceProgress = 0;
+let iceStart = null;     // moment où l'effondrement a commencé
+let chipsDone = 0;
 let lastLine = -1;
+// Petits éclats de glace qui tombent du bord entre deux gros blocs
+function dropChip(x, y) {
+  const w = 8 + Math.random() * 10;
+  const chip = svgEl('polygon', { class: 'chip', points: `${x - w},${y} ${x},${y - 6} ${x + 3},${y + w}` }, $('slabs'));
+  chip.style.setProperty('--cx', 10 + Math.random() * 25 + 'px');
+  requestAnimationFrame(() => requestAnimationFrame(() => chip.classList.add('drop')));
+  setTimeout(() => chip.remove(), 3500);
+}
 function updateIce() {
   if (document.body.classList.contains('locked')) return; // page pas encore ouverte
-  const rect = document.querySelector('.ice-scene').getBoundingClientRect();
-  const vh = window.innerHeight;
-  const p = Math.min(1, Math.max(0, (vh * 0.85 - rect.top) / (vh * 0.75)));
-  if (p <= iceProgress) return;
-  iceProgress = p;
-
-  const slabs = $('slabs').querySelectorAll('.slab');
-  let fallenCount = 0;
-  for (let k = 0; k < 4; k++) {
-    const i = 3 - k;                       // le bloc le plus à droite tombe en premier
-    const fallAt = 0.22 + k * 0.2;
-    const crackAt = fallAt - 0.12;
-    if (iceProgress > crackAt) $('crack' + i).classList.add('show');
-    if (iceProgress > crackAt + 0.05 && iceProgress <= fallAt) slabs[i].classList.add('shake');
-    if (iceProgress > fallAt && !slabs[i].classList.contains('fallen')) {
-      slabs[i].classList.remove('shake');
-      slabs[i].classList.add('fallen');
-      $('crack' + i).style.opacity = 0;
-      $('splash' + i).classList.add('go');
-    }
-    if (slabs[i].classList.contains('fallen')) fallenCount++;
+  if (iceStart === null) {
+    const rect = document.querySelector('.ice-scene').getBoundingClientRect();
+    if (rect.top < window.innerHeight * 0.6 && rect.bottom > 0) iceStart = performance.now();
+    else return;
   }
-  const waterY = 262 - fallenCount * 4;
+  const t = (performance.now() - iceStart) / 1000;
+  let fallen = 0;
+  const n = slabEls.length;
+  for (let k = 0; k < n; k++) {
+    const s = slabEls[n - 1 - k];               // le bloc le plus à droite part en premier
+    const crackAt = ICE_START + k * ICE_STEP;
+    const shakeAt = crackAt + 0.7;
+    const fallAt = crackAt + 1.7;
+    if (t > crackAt) s.crack.classList.add('show');
+    if (t > shakeAt && t <= fallAt) s.g.classList.add('shake');
+    if (t > fallAt && !s.g.classList.contains('fallen')) {
+      s.g.classList.remove('shake');
+      s.g.classList.add('fallen');
+      s.crack.style.opacity = 0;
+      s.splash.classList.add('go');
+    }
+    if (s.g.classList.contains('fallen')) fallen++;
+  }
+  // un éclat tombe à mi-chemin entre deux gros blocs
+  const chipTimes = n;
+  while (chipsDone < chipTimes && t > ICE_START + chipsDone * ICE_STEP + 1.2) {
+    const front = slabEls[Math.max(0, n - 1 - chipsDone)];
+    dropChip(front.b - 6, front.top + 10);
+    chipsDone++;
+  }
+  const waterY = 262 - fallen * 2;
   $('water').setAttribute('y', waterY);
   $('waterLine').setAttribute('y', waterY);
-  const line = Math.min(3, fallenCount);
+  const line = fallen === 0 ? 0 : fallen < 4 ? 1 : fallen < n ? 2 : 3;
   if (line !== lastLine) { lastLine = line; $('iceLine').textContent = ICE_LINES[line]; }
+}
+function replayIce() {
+  buildIce();
+  iceStart = performance.now();
+  chipsDone = 0;
+  lastLine = -1;
 }
 
 /* ---------- Jauge verticale ---------- */
@@ -442,5 +547,6 @@ function loop() {
 buildCounters();
 buildIce();
 buildGauge();
+$('replayIce').addEventListener('click', replayIce);
 renderPeople();
 requestAnimationFrame(loop);

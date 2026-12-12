@@ -105,7 +105,7 @@
           <div>
             <p class="eyebrow violet">L'impact invisible du numérique</p>
             <h2>Et toi, combien tu scrolles ?</h2>
-            <p class="lead">1 heure de scroll ≈ 36 g de CO₂. Ajoute les personnes du public et leur temps de scroll moyen par jour.</p>
+            <p class="lead">1 heure de vidéo ou de scroll ≈ 36 g de CO₂ (estimation de l'Agence internationale de l'énergie). Ajoute les personnes du public et leur temps d'écran moyen par jour.</p>
           </div>
           <span class="arrival" data-arrival="scroll"></span>
         </div>
@@ -126,23 +126,30 @@
         <div id="people" class="people"></div>
         <p id="emptyPeople" class="empty" hidden>Aucune personne. Clique sur « Ajouter une personne ».</p>
 
-        <div class="results">
-          <div class="result-main">
-            <div id="resLabel" class="res-label"></div>
-            <div id="resTotal" class="res-total">0 g</div>
-            <div>de CO₂ émis en scrollant</div>
-            <div id="resHours" class="res-label"></div>
-          </div>
-          <div>
-            <div class="res-title">C'est l'équivalent de</div>
-            <ul id="equivs" class="res-list"></ul>
-          </div>
-          <div>
-            <div class="res-title">Avec ce temps, on aurait pu</div>
-            <ul id="instead" class="res-list green"></ul>
-          </div>
+        <div class="show-row">
+          <button id="showResults" type="button" class="btn-show">Montrer les résultats</button>
+          <div id="calcError" class="calc-error" role="alert" hidden></div>
         </div>
-        <p class="france">Si toute la France (68 millions d'habitants) scrollait comme ce groupe : <strong id="france">0 tonne</strong> de CO₂ par an.</p>
+
+        <div id="resultsBox" hidden>
+          <div class="results">
+            <div class="result-main">
+              <div id="resLabel" class="res-label"></div>
+              <div id="resTotal" class="res-total">0 g</div>
+              <div>de CO₂ émis en scrollant</div>
+              <div id="resHours" class="res-label"></div>
+            </div>
+            <div>
+              <div class="res-title">C'est l'équivalent de</div>
+              <ul id="equivs" class="res-list"></ul>
+            </div>
+            <div>
+              <div class="res-title">Avec ce temps, on aurait pu</div>
+              <ul id="instead" class="res-list green"></ul>
+            </div>
+          </div>
+          <p class="country">Si tout le Maroc (36,8 millions d'habitants) scrollait comme ce groupe : <strong id="country">0 tonne</strong> de CO₂ par an.</p>
+        </div>
       </div>
     </section>
 
@@ -181,6 +188,7 @@
             </div>
           </div>
         </div>
+        <button id="replayIce" type="button" class="btn-replay">Revoir l'effondrement</button>
         <p id="iceLine" class="ice-line">La glace de mer réfléchit le soleil. Quand elle fond, l'océan sombre absorbe la chaleur, et la fonte s'accélère.</p>
       </div>
     </section>
@@ -194,7 +202,7 @@
         <div id="endCounters" class="end-counters"></div>
         <p class="end-text">Réduire son temps d'écran, garder son téléphone plus longtemps, couper la lecture automatique : chaque minute compte.</p>
         <button id="restartBtn" type="button" class="btn-ghost">Recommencer</button>
-        <p class="sources">Sources : Global Carbon Budget 2025 (CO₂ total 42,2 Gt/an) · NASA GRACE 2002-2025 (Groenland ≈ 264 Gt/an, Antarctique ≈ 135 Gt/an) · PNUE (≈ 11 Mt de plastique/an dans l'océan) · WRI Global Forest Watch 2024 (forêt tropicale primaire : ≈ 18 terrains de foot/min) · OMS (6,7 M de décès/an liés à la pollution de l'air) · ADEME Impact CO2 (voiture thermique 142 g CO₂e/km). Les compteurs ramènent ces moyennes annuelles à la seconde.</p>
+        <p class="sources">Sources : Global Carbon Budget 2025 (CO₂ total 42,2 Gt/an) · NASA GRACE 2002-2025 (Groenland ≈ 264 Gt/an, Antarctique ≈ 135 Gt/an) · PNUE (≈ 11 Mt de plastique/an dans l'océan) · WRI Global Forest Watch 2024 (forêt tropicale primaire : ≈ 18 terrains de foot/min) · OMS (6,7 M de décès/an liés à la pollution de l'air) · AIE (1 h de vidéo en ligne ≈ 36 g CO₂) · ADEME (voiture thermique moyenne ≈ 142 g CO₂e/km) · HCP, RGPH 2024 (36,8 M d'habitants au Maroc). Les compteurs ramènent ces moyennes annuelles à la seconde.</p>
       </div>
     </section>
   </main>
