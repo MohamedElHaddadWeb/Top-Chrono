@@ -12,6 +12,21 @@
 </head>
 <body class="locked">
 
+  <!-- ========== Écran d'entrée : le clic autorise le son ========== -->
+  <div id="gate" class="gate">
+    <button id="enterBtn" type="button" class="gate-btn">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/><rect x="17" y="14" width="5" height="7" rx="2"/></svg>
+      <span>Entrer</span>
+    </button>
+    <p class="gate-hint">Ce site utilise du son. Monte le volume.</p>
+  </div>
+
+  <!-- Bouton son, toujours visible -->
+  <button id="soundBtn" type="button" class="sound-btn" aria-label="Couper le son" title="Son (touche M)">
+    <svg class="ico-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+    <svg class="ico-off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
+  </button>
+
   <!-- ========== SCÈNE 0 + 1 : intro et chrono de départ ========== -->
   <section id="hero" class="hero">
     <svg class="globe" viewBox="0 0 200 200" aria-hidden="true">
@@ -207,6 +222,7 @@
     </section>
   </main>
 
+  <script src="js/sound.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

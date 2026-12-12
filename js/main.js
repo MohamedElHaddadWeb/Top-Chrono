@@ -34,7 +34,7 @@ function fmtClock(ms) {
 }
 
 /* ---------- Intro : machine à écrire ---------- */
-(function typewriter() {
+function runTypewriter() {
   const el = $('typewriter');
   const text = 'Chaque minute, le monde change.';
   let i = 0;
@@ -44,7 +44,23 @@ function fmtClock(ms) {
     else el.classList.add('done');
   };
   setTimeout(tick, 400);
-})();
+}
+
+/* ---------- Écran d'entrée : le clic débloque le son (obligatoire dans les navigateurs) ---------- */
+$('enterBtn').addEventListener('click', () => {
+  Sound.init();
+  Sound.voidSuck();
+  $('gate').classList.add('out');
+  $('hero').classList.add('play');
+  runTypewriter();
+  setTimeout(() => $('gate').remove(), 1700);
+});
+function updateSoundBtn() {
+  $('soundBtn').classList.toggle('muted', Sound.isMuted());
+  $('soundBtn').setAttribute('aria-label', Sound.isMuted() ? 'Activer le son' : 'Couper le son');
+}
+$('soundBtn').addEventListener('click', () => { Sound.init(); Sound.toggle(); updateSoundBtn(); });
+updateSoundBtn();
 
 /* ---------- Démarrage : le grand chrono rétrécit vers la barre du haut ---------- */
 function start() {
@@ -77,6 +93,8 @@ function start() {
   ], { duration: 900, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' }).onfinish = () => ghost.remove();
 
   $('hero').classList.add('leaving');
+  Sound.startHit();
+  Sound.startDrone();
   timer.started = true;
   timer.running = true;
   timer.t0 = performance.now();
@@ -115,6 +133,7 @@ function skip(ms) {
     $('pauseBtn').textContent = 'Pause';
     document.body.classList.remove('finished');
     $('endTitle').textContent = 'Pendant ce temps, dans le monde :';
+    Sound.startDrone();
   }
   const c = $('clock');
   c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
@@ -133,6 +152,7 @@ $('resetBtn').addEventListener('click', reset);
 $('restartBtn').addEventListener('click', reset);
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea')) return;
+  if (e.code === 'KeyM') { Sound.init(); Sound.toggle(); updateSoundBtn(); return; }
   if (!timer.started) return;
   if (e.code === 'Space') { e.preventDefault(); togglePause(); }
   if (e.code === 'ArrowLeft') { e.preventDefault(); skip(-10000); }
@@ -158,6 +178,7 @@ function setActiveSection(id, color) {
     arrivals[id] = fmtClock(DURATION - elapsed());
     const tag = document.querySelector(`[data-arrival="${id}"]`);
     if (tag) tag.textContent = `Section atteinte à ${arrivals[id]} restantes`;
+    if (id !== 'canva') Sound.swell();
   }
 }
 
@@ -222,16 +243,22 @@ const grams = (g) => g >= 1e6 ? fmtNum(g / 1e6, 2) + ' t' : g >= 1000 ? fmtNum(g
 const hoursTxt = (h) => { const H = Math.floor(h), M = Math.round((h - H) * 60); return M ? `${H} h ${String(M).padStart(2, '0')}` : `${H} h`; };
 const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-// Accepte "3", "2,5", "2.5", "2h30", "2 h 30"
+const MAX_HOURS = 24;
+// Accepte "3", "2,5" ou "2.5"
 function parseHours(txt) {
-  const t = txt.trim().toLowerCase().replace(/\s+/g, '');
+  const t = txt.trim();
   if (t === '') return null;
-  let m = t.match(/^(\d+)h(\d{1,2})?$/);
-  if (m) return +m[1] + (m[2] ? +m[2] / 60 : 0);
-  m = t.match(/^\d+([.,]\d+)?$/);
-  if (m) return parseFloat(t.replace(',', '.'));
-  return NaN;
+  if (!/^\d+([.,]\d*)?$/.test(t)) return NaN;
+  return parseFloat(t.replace(',', '.'));
 }
+// Ne garde que les chiffres et une seule virgule (pas de lettres)
+function cleanHours(v) {
+  v = v.replace(/[^\d.,]/g, '').replace('.', ',');
+  const i = v.indexOf(',');
+  if (i !== -1) v = v.slice(0, i + 1) + v.slice(i + 1).replace(/[.,]/g, '').slice(0, 2);
+  return v.slice(0, 5);
+}
+const tooMuch = (h) => h !== null && !isNaN(h) && h > MAX_HOURS;
 const label = (p, i) => p.name || 'Personne ' + (i + 1);
 
 function renderPeople() {
@@ -252,6 +279,7 @@ function renderPeople() {
         <label>Temps d'écran par jour
           <span class="hours-field"><input type="text" class="h" inputmode="decimal" value="${esc(p.hours)}" autocomplete="off"><span>h</span></span>
         </label>
+        <div class="field-error" ${tooMuch(h) ? '' : 'hidden'}>Maximum ${MAX_HOURS} h par jour.</div>
         <div class="co2"></div>
       </div>
     </div>`;
@@ -268,7 +296,8 @@ function validate() {
     const h = parseHours(p.hours);
     if (!p.name && h === null) errors.push({ id: p.id, msg: `Personne ${i + 1} n'a ni prénom ni temps d'écran : remplis-la ou supprime-la.` });
     else if (h === null) errors.push({ id: p.id, msg: `Il manque le temps d'écran de ${p.name}.` });
-    else if (isNaN(h) || h < 0 || h > 24) errors.push({ id: p.id, msg: `Le temps d'écran de ${label(p, i)} n'est pas valide (un nombre entre 0 et 24, par ex. 3 ou 2,5).` });
+    else if (isNaN(h)) errors.push({ id: p.id, msg: `Le temps d'écran de ${label(p, i)} n'est pas valide (par ex. 3 ou 2,5).` });
+    else if (h > MAX_HOURS) errors.push({ id: p.id, msg: `${label(p, i)} : ${fmtNum(h, 2)} h, c'est impossible ! Une journée ne dure que ${MAX_HOURS} h.` });
   });
   return errors;
 }
@@ -339,9 +368,14 @@ $('people').addEventListener('input', (e) => {
   const p = people.find((x) => x.id === +card.dataset.id);
   const i = people.indexOf(p);
   if (e.target.classList.contains('h')) {
-    p.hours = e.target.value;
+    const cleaned = cleanHours(e.target.value);
+    if (cleaned !== e.target.value) e.target.value = cleaned;
+    p.hours = cleaned;
     const h = parseHours(p.hours);
     card.querySelector('.phone-fill').style.height = (h > 0 ? Math.min(100, h * 10) : 0) + '%';
+    // alerte immédiate si plus de 24 h
+    card.querySelector('.field-error').hidden = !tooMuch(h);
+    card.classList.toggle('invalid', tooMuch(h));
   }
   if (e.target.classList.contains('name')) {
     p.name = e.target.value.trim();
@@ -378,12 +412,11 @@ document.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('cl
 }));
 
 /* ---------- Banquise ---------- */
-// Le corps de gauche reste en place ; 8 blocs se détachent un par un, de droite à gauche,
-// pendant environ 20 secondes dès que la banquise apparaît à l'écran.
-const SLAB_EDGES = [360, 415, 470, 525, 580, 635, 690, 745, 800];
-const TOP_Y = [148, 154, 146, 152, 158, 147, 155, 150, 156];
-const ICE_START = 0.8;      // s avant la première fissure
-const ICE_STEP = 2.4;       // s entre deux blocs
+// Banquise dessinée par le code : morceaux de tailles et de formes différentes, séparés par
+// des fissures irrégulières. Dès qu'elle apparaît, ils se détachent un à un (≈ 20 s) :
+// fissure → penche → bascule → plonge → flotte ou coule. Chaque morceau a son propre mouvement.
+const WATER = 262;
+const ICE_TOTAL = 18;        // s : moment où le dernier morceau commence à tomber
 const ICE_LINES = [
   "La glace de mer réfléchit le soleil. Quand elle fond, l'océan sombre absorbe la chaleur, et la fonte s'accélère.",
   'Chaque seconde, environ 12 600 tonnes de glace disparaissent des calottes du Groenland et de l’Antarctique.',
@@ -397,46 +430,116 @@ function svgEl(tag, attrs, parent) {
   parent.appendChild(el);
   return el;
 }
-// Dessine un morceau de glace : face, dessus enneigé, strates
-function drawIce(parent, x1, x2, y1, y2, frontSlant) {
-  const mid = (x1 + x2) / 2, ymid = Math.min(y1, y2) - 4;
-  svgEl('polygon', { class: 'ice-face', points: `${x1},${y1} ${mid},${ymid} ${x2},${y2} ${x2 + frontSlant},296 ${mid},310 ${x1},302` }, parent);
-  svgEl('polygon', { class: 'ice-top', points: `${x1},${y1} ${mid},${ymid} ${x2},${y2} ${x2},${y2 + 12} ${mid},${ymid + 13} ${x1},${y1 + 12}` }, parent);
-  [205, 235].forEach((y, k) => svgEl('path', { class: 'ice-strata', d: `M${x1},${y + k * 2} Q${mid},${y + 5} ${x2},${y - 1}` }, parent));
+// Hasard "fixe" : la banquise a toujours la même forme d'une visite à l'autre
+function seeded(seed) {
+  return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-let slabEls = [];
+const lerp = (a, b, u) => a + (b - a) * u;
+const clamp01 = (u) => Math.max(0, Math.min(1, u));
+const pts = (arr) => arr.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+
+let pieces = [];
+let iceStart = null, lastLine = -1, waterLevel = WATER;
+
 function buildIce() {
-  const body = $('iceBody');
-  body.innerHTML = ''; $('slabs').innerHTML = ''; $('splashes').innerHTML = '';
-  svgEl('polygon', { class: 'ice-face', points: '0,158 60,150 130,156 200,144 270,152 330,146 360,148 360,302 320,314 240,306 150,318 70,308 0,316' }, body);
-  svgEl('polygon', { class: 'ice-top', points: '0,158 60,150 130,156 200,144 270,152 330,146 360,148 360,160 330,158 270,164 200,156 130,168 60,162 0,170' }, body);
-  [205, 235].forEach((y) => svgEl('path', { class: 'ice-strata', d: `M0,${y} Q180,${y + 10} 360,${y - 2}` }, body));
+  const R = seeded(2026);
+  ['iceBody', 'slabs', 'splashes'].forEach((id) => { $(id).innerHTML = ''; });
+  pieces = []; iceStart = null; lastLine = -1; waterLevel = WATER;
 
-  slabEls = [];
-  for (let i = 0; i < SLAB_EDGES.length - 1; i++) {
-    const a = SLAB_EDGES[i], b = SLAB_EDGES[i + 1];
-    const g = svgEl('g', { class: 'slab' }, $('slabs'));
-    g.style.setProperty('--dx', 30 + (i % 3) * 18 + 'px');
-    g.style.setProperty('--rot', 18 + (i % 4) * 7 + 'deg');
-    drawIce(g, a, b, TOP_Y[i], TOP_Y[i + 1], i === SLAB_EDGES.length - 2 ? 12 : 0);
-    const crack = svgEl('path', { class: 'crack', d: `M${a},${TOP_Y[i] - 2} l5,22 l-7,20 l6,24 l-5,26 l4,40 l-3,20` }, $('slabs'));
-    const splash = svgEl('ellipse', { class: 'splash', cx: (a + b) / 2 + 45, cy: 262, rx: 55, ry: 9 }, $('splashes'));
-    slabEls.push({ g, crack, splash, a, b, top: Math.min(TOP_Y[i], TOP_Y[i + 1]) });
+  // Surface supérieure irrégulière
+  const surf = (x) => 150 + 6 * Math.sin(x / 47) + 4 * Math.sin(x / 13 + 1.7) + 3 * Math.sin(x / 7.3);
+  // Fissures : lignes brisées du haut jusque sous l'eau
+  const edges = [330];
+  while (edges[edges.length - 1] < 790) edges.push(edges[edges.length - 1] + 32 + R() * 58);
+  edges[edges.length - 1] = Math.min(edges[edges.length - 1], 840);
+  const crackLine = (x0) => {
+    const slant = (R() - 0.5) * 18;
+    const line = [[x0, surf(x0)]];
+    for (let k = 1; k <= 6; k++) {
+      const y = lerp(surf(x0), 300 + R() * 18, k / 6);
+      line.push([x0 + slant * k / 6 + (R() - 0.5) * 12, y]);
+    }
+    return line;
+  };
+  const lines = edges.map(crackLine);
+  const surfacePts = (x1, x2) => { const out = []; for (let x = x1; x < x2; x += 9) out.push([x, surf(x)]); out.push([x2, surf(x2)]); return out; };
+
+  // Dessine un morceau délimité par deux fissures
+  function drawPiece(parent, left, right) {
+    const top = surfacePts(left[0][0], right[0][0]);
+    const face = [...left, ...[...right].reverse(), ...[...top].reverse()];
+    svgEl('polygon', { class: 'ice-face', points: pts(face) }, parent);
+    const capDepth = 9 + R() * 6;
+    svgEl('polygon', { class: 'ice-top', points: pts([...top, ...[...top].reverse().map(([x, y]) => [x, y + capDepth])]) }, parent);
+    [196 + R() * 10, 228 + R() * 10].forEach((y) => {
+      const x1 = left[0][0] + 2, x2 = right[0][0] - 2;
+      svgEl('path', { class: 'ice-strata', d: `M${x1},${y} Q${(x1 + x2) / 2},${y + 4 + R() * 6} ${x2},${y - 2 + R() * 4}` }, parent);
+    });
+    // ombre bleutée en bas de la face
+    svgEl('polygon', { class: 'ice-shade', points: pts([...left.slice(3), ...[...right.slice(3)].reverse()]) }, parent);
   }
-  $('collapseBar').innerHTML = Array.from({ length: 10 }, () => '<div class="seg"></div>').join('');
+  // Corps principal, fixe (du bord gauche jusqu'à la première fissure)
+  const leftWall = [[-5, surf(0)], [-5, 312]];
+  drawPiece($('iceBody'), leftWall, lines[0]);
+
+  // Morceaux qui vont tomber, du plus avancé (droite) au plus proche
+  const n = lines.length - 1;
+  const order = [];
+  for (let i = n - 1; i >= 0; i--) order.push(i);
+  const gaps = order.map(() => 0.6 + R() * 1.6);
+  const scale = (ICE_TOTAL - 1) / gaps.slice(0, -1).reduce((a, g) => a + g, 0);
+  let tAcc = 1;
+  order.forEach((i, k) => {
+    const left = lines[i], right = lines[i + 1];
+    const g = svgEl('g', { class: 'piece' }, $('slabs'));
+    drawPiece(g, left, right);
+    const crack = svgEl('path', { class: 'crack', d: 'M' + left.map(([x, y]) => `${x},${y}`).join(' L') }, $('slabs'));
+    let len = 0;
+    for (let k = 1; k < left.length; k++) len += Math.hypot(left[k][0] - left[k - 1][0], left[k][1] - left[k - 1][1]);
+    crack.style.strokeDasharray = len; crack.style.strokeDashoffset = len;
+    const width = right[0][0] - left[0][0];
+    const floats = R() < 0.45;                              // certains flottent, d'autres coulent
+    pieces.push({
+      g, crack, len, width, floats,
+      px: right[0][0] + (right[4][0] - right[0][0]), py: WATER,  // pivot : pied avant du morceau
+      start: tAcc,
+      crackDur: 1 + R() * 1.4,
+      leanDur: 0.7 + R() * 1.6, lean: 2 + R() * 5,
+      fallDur: 1.4 + R() * 1.6 + width / 90,
+      angle: floats ? 25 + R() * 40 : 55 + R() * 50,
+      drop: 70 + R() * 50, drift: 10 + R() * 45,
+      sink: floats ? 6 + R() * 10 : 70 + R() * 60,
+      bob: 2 + R() * 3, bobSpeed: 1.6 + R() * 1.4,
+      state: 0
+    });
+    tAcc += gaps[k] * scale;
+  });
 }
 
-let iceStart = null;     // moment où l'effondrement a commencé
-let chipsDone = 0;
-let lastLine = -1;
-// Petits éclats de glace qui tombent du bord entre deux gros blocs
-function dropChip(x, y) {
-  const w = 8 + Math.random() * 10;
-  const chip = svgEl('polygon', { class: 'chip', points: `${x - w},${y} ${x},${y - 6} ${x + 3},${y + w}` }, $('slabs'));
-  chip.style.setProperty('--cx', 10 + Math.random() * 25 + 'px');
-  requestAnimationFrame(() => requestAnimationFrame(() => chip.classList.add('drop')));
-  setTimeout(() => chip.remove(), 3500);
+// Gouttes et anneau quand un morceau touche l'eau
+function splashAt(x, size) {
+  const ring = svgEl('ellipse', { class: 'splash go', cx: x, cy: waterLevel, rx: 30 + size * 40, ry: 6 + size * 4 }, $('splashes'));
+  setTimeout(() => ring.remove(), 2000);
+  const count = 5 + Math.round(size * 6);
+  for (let k = 0; k < count; k++) {
+    const d = svgEl('circle', { class: 'droplet', cx: x + (Math.random() - 0.5) * 30, cy: waterLevel, r: 1.5 + Math.random() * 2.5 }, $('splashes'));
+    d.style.setProperty('--x', (Math.random() - 0.5) * 120 * size + 'px');
+    d.style.setProperty('--h', -(30 + Math.random() * 70 * size) + 'px');
+    d.style.animationDuration = 0.9 + Math.random() * 0.6 + 's';
+    setTimeout(() => d.remove(), 1700);
+  }
 }
+// Petits éclats qui tombent pendant qu'un morceau penche
+function dropChip(x, y) {
+  const w = 4 + Math.random() * 8;
+  const chip = svgEl('polygon', { class: 'chip', points: `${x - w},${y} ${x},${y - 5} ${x + 3},${y + w}` }, $('slabs'));
+  chip.style.setProperty('--cx', 8 + Math.random() * 25 + 'px');
+  chip.style.transitionDuration = 1.6 + Math.random() * 1.2 + 's';
+  requestAnimationFrame(() => requestAnimationFrame(() => chip.classList.add('drop')));
+  setTimeout(() => chip.remove(), 3200);
+}
+
 function updateIce() {
   if (document.body.classList.contains('locked')) return; // page pas encore ouverte
   if (iceStart === null) {
@@ -445,47 +548,69 @@ function updateIce() {
     else return;
   }
   const t = (performance.now() - iceStart) / 1000;
-  let fallen = 0;
-  const n = slabEls.length;
-  for (let k = 0; k < n; k++) {
-    const s = slabEls[n - 1 - k];               // le bloc le plus à droite part en premier
-    const crackAt = ICE_START + k * ICE_STEP;
-    const shakeAt = crackAt + 0.7;
-    const fallAt = crackAt + 1.7;
-    if (t > crackAt) s.crack.classList.add('show');
-    if (t > shakeAt && t <= fallAt) s.g.classList.add('shake');
-    if (t > fallAt && !s.g.classList.contains('fallen')) {
-      s.g.classList.remove('shake');
-      s.g.classList.add('fallen');
-      s.crack.style.opacity = 0;
-      s.splash.classList.add('go');
+  let fallenCount = 0;
+  pieces.forEach((p) => {
+    const lt = t - p.start;
+    if (lt < 0) return;
+    // 1. la fissure se dessine
+    const uc = clamp01(lt / p.crackDur);
+    p.crack.style.strokeDashoffset = p.len * (1 - uc);
+    if (p.state === 0) { p.state = 1; Sound.crack(); }
+    let angle = 0, dx = 0, dy = 0, opacity = 1;
+    const tLean = lt - p.crackDur * 0.7;
+    const tFall = tLean - p.leanDur;
+    // 2. le morceau penche lentement vers la mer
+    if (tLean > 0) {
+      const ul = clamp01(tLean / p.leanDur);
+      angle = p.lean * ul * ul;
+      if (p.state === 1 && ul > 0.4) { p.state = 2; dropChip(p.px - 4, 150 + Math.random() * 20); }
     }
-    if (s.g.classList.contains('fallen')) fallen++;
-  }
-  // un éclat tombe à mi-chemin entre deux gros blocs
-  const chipTimes = n;
-  while (chipsDone < chipTimes && t > ICE_START + chipsDone * ICE_STEP + 1.2) {
-    const front = slabEls[Math.max(0, n - 1 - chipsDone)];
-    dropChip(front.b - 6, front.top + 10);
-    chipsDone++;
-  }
-  const waterY = 262 - fallen * 2;
-  $('water').setAttribute('y', waterY);
-  $('waterLine').setAttribute('y', waterY);
-  const line = fallen === 0 ? 0 : fallen < 4 ? 1 : fallen < n ? 2 : 3;
+    // 3. il bascule et tombe (accélère comme avec la gravité)
+    if (tFall > 0) {
+      p.crack.style.opacity = 0;
+      const uf = clamp01(tFall / p.fallDur), g = uf * uf;
+      angle = lerp(p.lean, p.angle, g);
+      dy = p.drop * g; dx = p.drift * g;
+      if (p.state === 2 && uf > 0.55) { p.state = 3; dropChip(p.px - 10, 170); }
+      if (p.state < 4 && uf >= 1) {
+        p.state = 4;
+        splashAt(p.px + dx + 25, Math.min(1.4, p.width / 60));
+        Sound.splash(Math.min(1.3, p.width / 60));
+      }
+    }
+    // 4. dans l'eau : il ralentit, se balance, puis flotte ou coule doucement
+    const tWater = tFall - p.fallDur;
+    if (tWater > 0) {
+      const ease = 1 - Math.exp(-tWater / 1.8);
+      const bob = Math.sin(tWater * p.bobSpeed) * p.bob * Math.exp(-tWater / 4);
+      angle = p.angle + (p.floats ? -8 : 6) * ease + bob * 0.6;
+      dy = p.drop + p.sink * ease + bob;
+      dx = p.drift + 12 * ease;
+      opacity = p.floats ? 0.85 : 1 - 0.55 * ease;
+    }
+    if (p.state >= 4) fallenCount++;
+    p.g.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${angle.toFixed(2)} ${p.px.toFixed(1)} ${p.py})`);
+    p.g.style.opacity = opacity;
+  });
+  // l'eau monte doucement à chaque morceau tombé
+  const target = WATER - fallenCount * 1.5;
+  waterLevel += (target - waterLevel) * 0.03;
+  $('water').setAttribute('y', waterLevel);
+  $('waterLine').setAttribute('y', waterLevel);
+  const n = pieces.length;
+  const line = fallenCount === 0 ? 0 : fallenCount < n / 2 ? 1 : fallenCount < n ? 2 : 3;
   if (line !== lastLine) { lastLine = line; $('iceLine').textContent = ICE_LINES[line]; }
 }
 function replayIce() {
   buildIce();
   iceStart = performance.now();
-  chipsDone = 0;
-  lastLine = -1;
 }
 
 /* ---------- Jauge verticale ---------- */
 function placeGauge() { $('gauge').style.top = $('topbar').offsetHeight + 16 + 'px'; }
 window.addEventListener('resize', placeGauge);
 function buildGauge() {
+  $('collapseBar').innerHTML = Array.from({ length: 10 }, () => '<div class="seg"></div>').join('');
   $('gaugeTicks').innerHTML = Array.from({ length: 11 }, (_, i) => `<i style="top:calc(${i * 10}% - 1px)"></i>`).join('');
 }
 function updateGauge(p, clock) {
@@ -508,6 +633,7 @@ function updateBar(e) {
 
 /* ---------- Boucle principale ---------- */
 let finished = false;
+let lastTickS = null;
 function loop() {
   const e = elapsed();
   const rem = DURATION - e;
@@ -522,6 +648,9 @@ function loop() {
   if (timer.started) document.title = `${clock} · Top Chrono`;
 
   drawHourglass(e / DURATION);
+  Sound.setTension(e / DURATION);
+  if (timer.running && remS <= 60 && remS > 0 && remS !== lastTickS) Sound.tick(remS <= 10);
+  lastTickS = remS;
   COUNTERS.forEach((c, i) => {
     const v = counterValue(c, secs);
     $('cv' + i).textContent = v;
@@ -539,6 +668,7 @@ function loop() {
     $('pauseBtn').disabled = true;
     $('endTitle').textContent = 'Pendant ces 10 minutes, dans le monde :';
     document.body.classList.add('finished');
+    Sound.alarm();
     $('fin').scrollIntoView({ behavior: 'smooth' });
   }
   requestAnimationFrame(loop);

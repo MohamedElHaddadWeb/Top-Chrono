@@ -14,4 +14,9 @@ puis colle-le dans `js/main.js` à la ligne `const CANVA_URL = '';`.
 ## Raccourcis pendant la présentation
 - `Espace` : pause / reprise du chrono
 - `←` / `→` : reculer / avancer de 10 secondes (aussi avec les boutons ‹ 10 s et 10 s ›)
+- `M` : couper / remettre le son (aussi avec le bouton en bas à droite)
 - Bouton **Démo ×20** : accélère le chrono pour tester
+
+## Sons
+Tous les sons sont créés en direct par le code (`js/sound.js`, Web Audio API) : aucun fichier audio.
+Le premier écran « Entrer » est nécessaire, car les navigateurs bloquent le son tant qu'on n'a pas cliqué.
