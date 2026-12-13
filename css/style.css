@@ -704,3 +704,81 @@ body.finished .end-clock { animation: shake .6s 3; }
 .words-src { margin: 22px auto 0; text-align: center; }
 @media (max-width: 1000px) { .words-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .words-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Conclusion : prisme 3D des trois réflexes ---------- */
+.tips { margin-top: 80px; }
+.tips-tag { margin: 0 0 26px; font-family: var(--display); font-size: clamp(24px, 3vw, 36px); font-weight: 700; color: var(--text); }
+.prism-stage { --w: 760px; --h: 300px; position: relative; height: calc(var(--h) + 60px); perspective: 1700px; perspective-origin: 50% 40%; cursor: grab; touch-action: pan-y; user-select: none; }
+.prism-stage.drag { cursor: grabbing; }
+.prism-stage::after { content: ""; position: absolute; left: 50%; bottom: 0; width: calc(var(--w) * .8); height: 40px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .7), transparent); pointer-events: none; }
+.prism { position: absolute; left: 50%; top: 10px; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); transform-style: preserve-3d; }
+.pface { --sh: 0; position: absolute; inset: 0; display: grid; grid-template-columns: 42% 1fr; align-items: center; gap: 10px; padding: 22px 30px 22px 18px; text-align: left;
+  border-radius: 22px; background: linear-gradient(135deg, #111A2C, #0A0F1B); border: 1px solid color-mix(in srgb, var(--f) 45%, #1C2333);
+  box-shadow: inset 0 0 60px color-mix(in srgb, var(--f) 10%, transparent); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.pface::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--f); }
+.pface::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--sh); pointer-events: none; border-radius: inherit; }
+.ptext { display: flex; flex-direction: column; gap: 6px; }
+.pnum { font-size: 12px; letter-spacing: .18em; color: #6F7B90; }
+.ptext h4 { margin: 0; font-family: var(--display); font-size: clamp(20px, 2vw, 26px); color: var(--f); }
+.pbig { font-family: var(--display); font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; }
+.ptext p { margin: 0; font-size: 15px; line-height: 1.5; color: #C9D3E1; }
+.ptext small { font-size: 12px; color: #6F7B90; }
+.pscene { width: 100%; height: auto; max-height: calc(var(--h) - 40px); overflow: hidden; }
+.prism-tabs { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.prism-tabs button { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #2A3348; background: #0D1424; color: #C9D3E1; font-size: 14px; cursor: pointer; overflow: hidden; transition: border-color .3s, color .3s; }
+.prism-tabs button i { width: 9px; height: 9px; border-radius: 50%; background: var(--f); }
+.prism-tabs button::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p, 0) * 100%); background: var(--f); }
+.prism-tabs button.on { border-color: var(--f); color: #fff; }
+
+/* scènes animées en continu */
+.pscene * { transform-box: fill-box; transform-origin: center; }
+.bike .sun { fill: #FFC14D; opacity: .85; animation: sunPulse 3s ease-in-out infinite; }
+.bike .cloud { fill: #24314A; }
+.bike .c1 { animation: drift 9s linear infinite; }
+.bike .c2 { animation: drift 13s linear infinite -5s; }
+.bike .road { stroke: #2A3348; stroke-width: 3; }
+.bike .dash { stroke: #4A5570; stroke-width: 3; stroke-dasharray: 18 14; animation: roadMove .6s linear infinite; }
+.bike .rider { animation: bob .6s ease-in-out infinite; }
+.bike .wheel circle, .bike .wheel path { fill: none; stroke: #7BD389; stroke-width: 3; }
+.bike .wheel path { stroke-width: 1.5; opacity: .7; }
+.bike .spin { animation: spin .7s linear infinite; }
+.bike .frame { fill: none; stroke: #EEF3F8; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.bike .head { fill: #EEF3F8; }
+.bike .body { fill: none; stroke: #EEF3F8; stroke-width: 5; stroke-linecap: round; }
+.bike .leaf { fill: #7BD389; }
+.bike .l1 { animation: leaf 3.2s linear infinite; }
+.bike .l2 { animation: leaf 3.2s linear infinite -1.6s; }
+@keyframes roadMove { to { stroke-dashoffset: 32; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bob { 50% { transform: translateY(-2px); } }
+@keyframes drift { from { transform: translateX(-60px); } to { transform: translateX(260px); } }
+@keyframes sunPulse { 50% { opacity: .55; } }
+@keyframes leaf { 0% { transform: translate(200px, 120px) rotate(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(-30px, 60px) rotate(-360deg); opacity: 0; } }
+.plate .ring-bg { fill: none; stroke: #1C2333; stroke-width: 10; }
+.plate .ring { fill: none; stroke: #FFC14D; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 9 91; animation: ringTurn 6s linear infinite; }
+.plate .turn { animation: spin 18s linear infinite; }
+.plate .dish { fill: #E8EDF4; }
+.plate .dish.in { fill: none; stroke: #C2CAD6; stroke-width: 2; }
+.plate .f1 { fill: #FF5A5A; } .plate .f2 { fill: #7BD389; } .plate .f3 { fill: #FF8A3D; } .plate .f4 { fill: #FFC14D; }
+.plate .food { animation: wobble 2.4s ease-in-out infinite; }
+.plate .f2 { animation-delay: -.6s; } .plate .f3 { animation-delay: -1.2s; } .plate .f4 { animation-delay: -1.8s; }
+.plate .steam { fill: none; stroke: #9AA6BA; stroke-width: 3; stroke-linecap: round; opacity: 0; animation: steam 3s ease-in-out infinite; }
+.plate .s2 { animation-delay: -1s; } .plate .s3 { animation-delay: -2s; }
+@keyframes ringTurn { to { stroke-dashoffset: -100; } }
+@keyframes wobble { 50% { transform: scale(1.15); } }
+@keyframes steam { 0% { opacity: 0; transform: translateY(10px); } 40% { opacity: .7; } 100% { opacity: 0; transform: translateY(-14px); } }
+.fire .recy { fill: none; stroke: #7BD389; stroke-width: 5; stroke-linecap: round; animation: spin 8s linear infinite; transform-origin: 120px 104px; transform-box: view-box; }
+.fire .recy .tip { fill: #7BD389; stroke: none; }
+.fire .flame { fill: #FF8A3D; }
+.fire .flame.in { fill: #FFC14D; }
+.fire .flame-g { animation: flicker .5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.fire .no { fill: none; stroke: #FF5A5A; stroke-width: 9; stroke-linecap: round; }
+.fire circle.no { animation: noPulse 2s ease-in-out infinite; }
+@keyframes flicker { from { transform: scale(1, 1) skewX(-2deg); opacity: .85; } to { transform: scale(.94, 1.06) skewX(2deg); opacity: 1; } }
+@keyframes noPulse { 50% { stroke-width: 12; } }
+@media (max-width: 860px) {
+  .prism-stage { --h: 460px; }
+  .pface { grid-template-columns: 1fr; padding: 18px 22px; }
+  .pscene { max-height: 150px; }
+}
+@media (prefers-reduced-motion: reduce) { .pscene * { animation: none !important; } }

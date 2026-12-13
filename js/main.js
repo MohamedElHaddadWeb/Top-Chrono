@@ -1174,3 +1174,83 @@ document.querySelectorAll('.word[data-go]').forEach((w) => w.addEventListener('c
   e.preventDefault();
   goAndFlash(el, '‹ Retour à la conclusion', $('words'));
 }));
+
+/* ---------- Conclusion : prisme 3D qui tourne en continu ---------- */
+(() => {
+  const stage = $('prismStage'), prism = $('prism');
+  if (!stage) return;
+  const faces = [...prism.querySelectorAll('.pface')];
+  const tabs = [...document.querySelectorAll('#prismTabs button')];
+  const N = faces.length, STEP = 360 / N;
+  let angle = 0, vel = 0, hover = false, drag = null, target = null, visible = false, last = 0, hold = 0;
+  const AUTO = -0.009;   // degrés par ms : un tour complet en ≈ 40 s
+
+  function layout() {
+    if (!stage.clientWidth) return;   // section encore cachée : on attendra le ResizeObserver
+    const w = Math.min(760, stage.clientWidth - 20);
+    stage.style.setProperty('--w', w + 'px');
+    const r = (w / 2) / Math.tan(Math.PI / N) + 6;   // distance centre → face
+    faces.forEach((f, i) => { f.style.transform = `rotateY(${i * STEP}deg) translateZ(${r.toFixed(1)}px)`; });
+    prism.style.setProperty('--r', r + 'px');
+  }
+  const norm = (a) => ((a % 360) + 540) % 360 - 180;
+  function render() {
+    prism.style.transform = `translateZ(calc(var(--r) * -1)) rotateY(${angle.toFixed(2)}deg)`;
+    let front = 0, best = 999;
+    faces.forEach((f, i) => {
+      const rel = norm(angle + i * STEP);
+      f.style.setProperty('--sh', (0.75 * (1 - Math.max(0, Math.cos(rel * Math.PI / 180)))).toFixed(2));
+      if (Math.abs(rel) < best) { best = Math.abs(rel); front = i; }
+    });
+    tabs.forEach((t, i) => {
+      t.classList.toggle('on', i === front);
+      t.style.setProperty('--p', i === front ? (1 - best / (STEP / 2)).toFixed(2) : 0);
+    });
+  }
+  function frame(now) {
+    const dt = Math.min(50, now - (last || now)); last = now;
+    if (!drag) {
+      if (target !== null) {
+        const d = target - angle;
+        angle += d * Math.min(1, dt * 0.006);
+        if (Math.abs(d) < 0.1) { angle = target; target = null; hold = 3500; }
+      } else if (Math.abs(vel) > 0.002) {
+        angle += vel * dt; vel *= Math.pow(0.995, dt);
+      } else if (hold > 0) {
+        hold -= dt;
+      } else if (!hover) {
+        angle += AUTO * dt;
+      }
+    }
+    render();
+    if (visible) requestAnimationFrame(frame); else last = 0;
+  }
+  new IntersectionObserver((en) => {
+    const was = visible; visible = en[0].isIntersecting;
+    if (visible && !was) requestAnimationFrame(frame);
+  }).observe(stage);
+
+  stage.addEventListener('pointerenter', () => { hover = true; });
+  stage.addEventListener('pointerleave', () => { hover = false; });
+  stage.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, a: angle, t: performance.now(), lx: e.clientX };
+    target = null; vel = 0; stage.classList.add('drag'); stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const now = performance.now();
+    angle = drag.a + (e.clientX - drag.x) * 0.35;
+    vel = ((e.clientX - drag.lx) * 0.35) / Math.max(1, now - drag.t);
+    drag.lx = e.clientX; drag.t = now;
+  });
+  const end = () => { if (!drag) return; drag = null; stage.classList.remove('drag'); vel = Math.max(-0.6, Math.min(0.6, vel)); };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  tabs.forEach((t, i) => t.addEventListener('click', () => {
+    vel = 0;
+    target = angle + norm(-i * STEP - angle);   // le chemin le plus court vers la face
+    if (window.Sound) Sound.tick(true);
+  }));
+  new ResizeObserver(layout).observe(stage);
+  layout(); render();
+})();
