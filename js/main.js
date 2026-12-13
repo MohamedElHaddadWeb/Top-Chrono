@@ -1101,3 +1101,50 @@ function animateResults() {
   ['resTotal', 'country'].forEach((id) => countUpText($(id), 1600));
   document.querySelectorAll('#equivs b, #instead b, .person .co2').forEach((el) => countUpText(el));
 }
+
+/* ---------- Conclusion : le cycle d'un appareil, qui se dessine ---------- */
+(() => {
+  const svg = $('cycleSvg');
+  if (!svg) return;
+  const C = 300, R = 205;
+  const STEPS = [
+    { t: 'Extraction', s: 'mines, mercure', c: '#FF8A3D', ico: 'M-14 10 L0 -14 L14 10 Z M-6 10 v-8 h12 v8' },
+    { t: 'Fabrication', s: '≈ 80 % du CO₂', c: '#FFC14D', ico: 'M-15 12 V-4 l8 -6 v6 l8 -6 v6 l8 -6 V12 Z M9 -10 v-6 h5 v10' },
+    { t: 'Utilisation', s: 'cloud, data centers', c: '#7CC4FA', ico: 'M-14 8 a7 7 0 0 1 2 -13 a9 9 0 0 1 17 -1 a7 7 0 0 1 9 7 a7 7 0 0 1 -6 7 Z' },
+    { t: 'Déchets', s: '22 % recyclés', c: '#FF5A5A', ico: 'M-11 -8 h22 l-2 20 h-18 Z M-14 -8 h28 M-5 -8 v-4 h10 v4' },
+    { t: 'Pollution', s: 'air, eau, glace', c: '#C6F432', ico: 'M-12 10 a6 6 0 0 1 0 -12 a8 8 0 0 1 15 -3 a6 6 0 0 1 9 8 a5 5 0 0 1 -4 7 Z' }
+  ];
+  const ang = (i) => (-90 + i * 72) * Math.PI / 180;
+  const pt = (a, r = R) => [C + r * Math.cos(a), C + r * Math.sin(a)];
+  let html = `<defs><marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5A6478"/></marker>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FF5A5A" stop-opacity=".25"/><stop offset="1" stop-color="#FF5A5A" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="${C}" cy="${C}" r="150" fill="url(#core)" class="cyc-core"/>
+    <circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#1C2333" stroke-width="2" stroke-dasharray="3 8"/>`;
+  STEPS.forEach((_, i) => {   // flèches entre les étapes
+    const a1 = ang(i) + 0.27, a2 = ang(i + 1) - 0.27;
+    const [x1, y1] = pt(a1), [x2, y2] = pt(a2);
+    html += `<path class="cyc-arrow" style="--i:${i}" d="M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="#5A6478" stroke-width="3" marker-end="url(#arr)" pathLength="1"/>`;
+  });
+  STEPS.forEach((s, i) => {
+    const [x, y] = pt(ang(i));
+    // étiquettes : au-dessus, en dessous ou sur le côté, sans toucher les cercles
+    const cx = Math.cos(ang(i)), side = Math.abs(cx) > 0.6;
+    const anchor = side ? (cx > 0 ? 'start' : 'end') : 'middle';
+    const lx = side ? x + Math.sign(cx) * 58 : x;
+    const ly = side ? y + 2 : (Math.sin(ang(i)) < 0 ? y - 74 : y + 74);
+    html += `<g class="cyc-node" style="--i:${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+      <circle r="44" fill="#0B1220" stroke="${s.c}" stroke-width="3"/>
+      <path d="${s.ico}" fill="none" stroke="${s.c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    </g>
+    <g class="cyc-label" style="--i:${i}"><text x="${lx.toFixed(1)}" y="${(ly - 4).toFixed(1)}" text-anchor="${anchor}" fill="#EEF3F8" font-size="20" font-weight="700" font-family="Space Grotesk, sans-serif">${s.t}</text>
+      <text x="${lx.toFixed(1)}" y="${(ly + 18).toFixed(1)}" text-anchor="${anchor}" fill="${s.c}" font-size="14" font-family="Inter, sans-serif">${s.s}</text></g>`;
+  });
+  html += `<circle class="cyc-dot" r="7" fill="#fff"><animateMotion dur="9s" repeatCount="indefinite" path="M${C} ${C - R} A${R} ${R} 0 1 1 ${C - 0.01} ${C - R}"/></circle>
+    <text x="${C}" y="${C - 6}" text-anchor="middle" fill="#FF5A5A" font-size="54" font-weight="700" font-family="Space Grotesk, sans-serif" class="cyc-center">10:00</text>
+    <text x="${C}" y="${C + 26}" text-anchor="middle" fill="#9AA6BA" font-size="16" font-family="Inter, sans-serif" class="cyc-center">et le cycle continue</text>`;
+  svg.setAttribute('viewBox', '-90 -90 780 780');
+  svg.innerHTML = html;
+  new IntersectionObserver((en, obs) => {
+    if (en[0].isIntersecting) { $('concl').classList.add('play'); obs.disconnect(); }
+  }, { threshold: 0.35 }).observe($('concl'));
+})();

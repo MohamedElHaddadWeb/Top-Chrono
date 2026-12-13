@@ -165,7 +165,7 @@
     found.clear(); clearInterval(timerId); t0 = null;
     svgs.forEach((s) => { s.querySelector('.marks').innerHTML = ''; });
     document.getElementById('diffTime').textContent = '0:00';
-    say('Toucher une différence sur l’une des deux images.');
+    say('');
     update();
   });
   update();
