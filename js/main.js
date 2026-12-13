@@ -974,10 +974,10 @@ showTrip(0);
 const DUEL = [
   { q: 'Où l’air est-il le plus sale ?', gh: 37, is: 3.9, unit: 'µg/m³ de particules fines', answer: 'gh',
     note: 'L’air d’Accra dépasse <b>7 fois</b> la limite recommandée par l’OMS (5 µg/m³).', src: 'Étude Accra 2019-2020 ; IQAir 2023' },
-  { q: 'Qui pollue le plus le climat, par habitant ?', gh: 0.6, is: 9.7, unit: 't de CO₂ par an', answer: 'is',
-    note: 'Une personne en Islande émet autant que <b>16 personnes</b> au Ghana.', src: 'Global Carbon Budget' },
-  { q: 'Qui jette le plus d’appareils électroniques, par habitant ?', gh: 2, is: 22.4, unit: 'kg par an', answer: 'is',
-    note: 'Environ <b>11 fois plus</b> en Islande. Les pays riches jettent le plus.', src: 'ONU, Global E-waste Monitor' },
+  { q: 'Qui pollue le plus le climat, par habitant ?', gh: 0.7, is: 9.7, unit: 't de CO₂ par an', answer: 'is',
+    note: 'Une personne en Islande émet autant que <b>14 personnes</b> au Ghana.', src: 'Our World in Data ; Banque mondiale' },
+  { q: 'Qui jette le plus d’appareils électroniques, par habitant ?', gh: 2.2, is: 22.4, unit: 'kg par an', answer: 'is',
+    note: 'Environ <b>10 fois plus</b> en Islande. Les pays riches jettent le plus.', src: 'ONU, Global E-waste Monitor' },
   { q: 'Où finissent beaucoup de vieux appareils des pays riches ?', gh: 'Agbogbloshie', is: 'Recyclés sur place', answer: 'gh',
     note: 'Exportés comme « produits d’occasion », ils sont <b>démontés et brûlés</b> à la main, souvent par des enfants.', src: 'IPEN & BAN 2019 ; ONU' }
 ];
