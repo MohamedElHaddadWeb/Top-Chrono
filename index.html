@@ -76,6 +76,7 @@
         <a href="#defi" data-section="defi">Défi</a>
         <a href="#banquise" data-section="banquise">Banquise</a>
         <a href="#arbre" data-section="arbre">Arbre</a>
+        <a href="#conclusion" data-section="conclusion">Conclusion</a>
         <a href="#fin" data-section="fin">Fin</a>
       </nav>
       <div class="controls">
@@ -349,7 +350,7 @@
         <div>
           <p class="eyebrow pink">Défi</p>
           <h2>Trouve la bonne réponse</h2>
-          <p class="sub">5 questions sur tout ce qui a été vu. Le nombre le plus proche de la réalité gagne la manche.</p>
+          <p class="sub">5 questions sur tout ce qui a été vu. Le nombre le plus proche de la réalité gagne la manche ; une réponse plus de 3 fois trop grande ou trop petite ne compte pas.</p>
         </div>
         <span class="arrival" data-arrival="defi"></span>
       </div>
@@ -373,6 +374,7 @@
           <div id="estLine" class="est-line" hidden><div class="est-axis"></div></div>
           <p id="estAnswer" class="est-answer"></p>
           <div class="est-actions">
+            <button type="button" id="estPrev" class="btn-ghost est-prev">‹ Joueurs</button>
             <button type="button" id="estReveal" class="btn-show">Révéler la réponse</button>
             <button type="button" id="estNext" class="btn-show" hidden>Question suivante</button>
           </div>
@@ -453,7 +455,7 @@
               <ul id="treeStages" class="tree-stages"></ul>
               <div>
                 <div id="treeCut" class="ice-lost tree-cut">0</div>
-                <div class="small-muted">arbres abattus dans le monde pendant cette animation</div>
+                <div class="small-muted">arbres abattus dans le monde depuis le début</div>
               </div>
             </div>
           </div>
@@ -475,10 +477,10 @@
       </div>
     </section>
 
-    <!-- ========== SCÈNE 6 : fin ========== -->
-    <section id="fin" class="section end" data-color="#FF5A5A">
+    <!-- ========== CONCLUSION ========== -->
+    <section id="conclusion" class="section concl-sec" data-color="#FFC14D">
       <div class="concl wrap" id="concl">
-        <p class="concl-tag">Conclusion</p>
+        <div class="concl-head"><p class="concl-tag">Conclusion</p><span class="arrival" data-arrival="conclusion"></span></div>
         <h2 class="concl-title"><span>Un smartphone,</span> <span>un cycle,</span> <span>une planète.</span></h2>
         <div class="concl-grid">
           <svg id="cycleSvg" class="cycle" viewBox="0 0 600 600" role="img" aria-label="Le cycle d'un appareil numérique : extraction, fabrication, utilisation, déchets, pollution, puis de nouveau extraction"></svg>
@@ -493,6 +495,21 @@
           </div>
         </div>
       </div>
+      <div class="words wrap" id="words">
+        <h3 class="words-title">Ce qu'il faut retenir, en quatre mots</h3>
+        <div class="words-grid">
+          <a class="word" href="#scroll" style="--i:0;--w:#B69CFF"><span class="word-n">01</span><strong>Invisible</strong><b>36 g/h</b><p>Ni le CO₂ d'une heure de scroll, ni les dioxines d'un œuf d'Agbogbloshie ne se voient. Ils sont pourtant bien là.</p></a>
+          <a class="word" href="#toxique" style="--i:1;--w:#FFC14D"><span class="word-n">02</span><strong>Injuste</strong><b>× 14</b><p>Une personne en Islande émet autant de CO₂ que 14 personnes au Ghana. Mais c'est à Accra que brûlent les déchets.</p></a>
+          <a class="word" href="#banquise" style="--i:2;--w:#7CC4FA"><span class="word-n">03</span><strong>Irréversible</strong><b>21 000 t/s</b><p>Okjökull, premier glacier islandais déclaré mort en 2014. La glace perdue ne revient pas à l'échelle d'une vie.</p></a>
+          <a class="word good" href="#toxique" style="--i:3;--w:#7BD389"><span class="word-n">04</span><strong>Évitable</strong><b>1 décès sur 6</b><p>La pollution est la première cause environnementale de maladie et de décès prématurés. Et elle peut être évitée.</p></a>
+        </div>
+        <p class="words-end">Ce qui se passe dans le monde en 10 minutes dépend aussi de ce qui se fait pendant les 10 suivantes.</p>
+        <p class="sources words-src">Sources : AIE (36 g CO₂ par heure de vidéo) · IPEN/BAN 2019 · Our World in Data / Global Carbon Budget (9,7 t et 0,7 t de CO₂ par habitant) · NASA GRACE-FO ; GlaMBIE 2025 · Commission Lancet sur la pollution et la santé, 2017 et 2022.</p>
+      </div>
+    </section>
+
+    <!-- ========== FIN ========== -->
+    <section id="fin" class="section end" data-color="#FF5A5A">
       <div class="end-inner">
         <span class="arrival" data-arrival="fin"></span>
         <div id="clock3" class="end-clock">10:00</div>

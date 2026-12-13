@@ -809,6 +809,7 @@ function loop() {
     $('ce' + i).textContent = v;
   });
   $('iceLost').textContent = fmtNum(ICE_PER_SEC * secs);
+  $('treeCut').textContent = fmtNum(Math.floor(15e9 / SECONDS_PER_YEAR * secs));   // comme la banquise : depuis le début du chrono
   updateIce();
   updateGauge(e / DURATION, clock);
   updateBar(e);
@@ -1147,4 +1148,7 @@ function animateResults() {
   new IntersectionObserver((en, obs) => {
     if (en[0].isIntersecting) { $('concl').classList.add('play'); obs.disconnect(); }
   }, { threshold: 0.35 }).observe($('concl'));
+  new IntersectionObserver((en, obs) => {
+    if (en[0].isIntersecting) { $('words').classList.add('play'); obs.disconnect(); }
+  }, { threshold: 0.3 }).observe($('words'));
 })();

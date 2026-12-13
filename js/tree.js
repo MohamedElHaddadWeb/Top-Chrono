@@ -214,7 +214,6 @@
     const hp = document.getElementById('treeHealth');
     hp.textContent = health + ' %';
     hp.style.color = mix('#E5533D', '#4FC36B', health / 100);
-    document.getElementById('treeCut').textContent = fmtNum(Math.floor(Math.min(t, 600) * 15e9 / SECONDS_PER_YEAR));
     let st = 0;
     STAGES.forEach((s, i) => { if (t >= s.at) st = i; });
     stageLis.forEach((li, i) => li.classList.toggle('on', i < st));
