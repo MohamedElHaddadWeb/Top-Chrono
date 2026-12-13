@@ -18,7 +18,7 @@ puis colle-le dans `js/main.js` à la ligne `const CANVA_URL = '';`.
 - `Espace` : pause / reprise du chrono
 - `←` / `→` : reculer / avancer de 10 secondes (aussi avec les boutons ‹ 10 s et 10 s ›)
 - `M` : couper / remettre le son (aussi avec le bouton en bas à droite)
-- Bouton **Démo ×20** : accélère le chrono pour tester
+- Boutons **×20** et **×0,5** : accélérer ou ralentir le chrono (second clic : vitesse réelle)
 
 ## Sons
 Tous les sons sont créés en direct par le code (`js/sound.js`, Web Audio API) : aucun fichier audio.

@@ -92,34 +92,63 @@ const Sound = (() => {
     });
   }
 
-  /* Nappe grave continue, de plus en plus tendue quand le temps passe */
+  /* Ambiance naturelle : vent qui souffle par rafales + houle lointaine + nappe très douce.
+     Elle devient plus agitée au fil des 10 minutes. */
+  function brownNoise(seconds) {
+    const b = ctx.createBuffer(2, ctx.sampleRate * seconds, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      let last = 0;
+      for (let i = 0; i < d.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    }
+    return b;
+  }
+  function lfo(freq, depth, target) {
+    const o = ctx.createOscillator(); o.frequency.value = freq;
+    const g = ctx.createGain(); g.gain.value = depth;
+    o.connect(g).connect(target); o.start();
+    return { o, g };
+  }
   function startDrone() {
     if (!ctx || drone) return;
     const t = ctx.currentTime;
     const gain = ctx.createGain(); gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.16, t + 6);
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220; lp.Q.value = 4;
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
-    const lfoGain = ctx.createGain(); lfoGain.gain.value = 90;
-    lfo.connect(lfoGain).connect(lp.frequency); lfo.start();
-    const oscs = [55, 55.35, 82.4].map((f, i) => {
-      const o = ctx.createOscillator(); o.type = i === 2 ? 'sine' : 'sawtooth'; o.frequency.value = f;
-      o.connect(lp); o.start(); return o;
-    });
-    lp.connect(gain); out(gain, 0.5);
-    drone = { gain, lp, oscs, lfo };
+    gain.gain.exponentialRampToValueAtTime(0.5, t + 6);
+    const src = ctx.createBufferSource(); src.buffer = brownNoise(12); src.loop = true;
+    // vent : bande de fréquences qui se déplace lentement (rafales)
+    const wind = ctx.createBiquadFilter(); wind.type = 'bandpass'; wind.frequency.value = 420; wind.Q.value = 0.9;
+    const windGain = ctx.createGain(); windGain.gain.value = 0.55;
+    const gust = lfo(0.06, 240, wind.frequency);
+    const gust2 = lfo(0.11, 0.25, windGain.gain);
+    src.connect(wind).connect(windGain).connect(gain);
+    // houle : grave, monte et descend comme des vagues
+    const sea = ctx.createBiquadFilter(); sea.type = 'lowpass'; sea.frequency.value = 260;
+    const seaGain = ctx.createGain(); seaGain.gain.value = 0.5;
+    const swellL = lfo(0.09, 0.35, seaGain.gain);
+    src.connect(sea).connect(seaGain).connect(gain);
+    // nappe très douce (deux notes graves)
+    const pad = ctx.createGain(); pad.gain.value = 0.035;
+    const oscs = [110, 164.8].map((f) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(pad); o.start(); return o; });
+    pad.connect(gain);
+    src.start();
+    out(gain, 0.35);
+    drone = { gain, src, wind, gust, gust2, swellL, oscs };
   }
   function setTension(p) {               // p : 0 → 1 au fil des 10 minutes
     if (!drone) return;
     const t = ctx.currentTime;
-    drone.lp.frequency.setTargetAtTime(220 + p * 520, t, 0.5);
-    drone.oscs[1].frequency.setTargetAtTime(55.35 + p * 1.6, t, 0.5);   // battement plus inquiétant
+    drone.wind.frequency.setTargetAtTime(420 + p * 500, t, 1);
+    drone.gust.g.gain.setTargetAtTime(240 + p * 380, t, 1);
+    drone.gust.o.frequency.setTargetAtTime(0.06 + p * 0.12, t, 1);
   }
   function stopDrone(fade = 3) {
     if (!drone) return;
     const t = ctx.currentTime, d = drone;
     d.gain.gain.setTargetAtTime(0.0001, t, fade / 4);
-    setTimeout(() => { d.oscs.forEach((o) => o.stop()); d.lfo.stop(); }, fade * 1000 + 200);
+    setTimeout(() => {
+      d.src.stop(); d.oscs.forEach((o) => o.stop());
+      [d.gust, d.gust2, d.swellL].forEach((l) => l.o.stop());
+    }, fade * 1000 + 200);
     drone = null;
   }
 

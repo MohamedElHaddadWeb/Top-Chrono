@@ -81,8 +81,9 @@
         <button id="backBtn" type="button" title="Reculer de 10 secondes (flèche gauche)" aria-label="Reculer de 10 secondes">‹ 10 s</button>
         <button id="pauseBtn" type="button">Pause</button>
         <button id="fwdBtn" type="button" title="Avancer de 10 secondes (flèche droite)" aria-label="Avancer de 10 secondes">10 s ›</button>
-        <button id="speedBtn" type="button" title="Accélère le chrono pour tester">Démo ×20</button>
-        <button id="resetBtn" type="button" class="muted">Réinitialiser</button>
+        <button id="slowBtn" type="button" title="Ralentir le chrono (vitesse ÷ 2)">×0,5</button>
+        <button id="speedBtn" type="button" title="Accélérer le chrono pour tester (×20)">×20</button>
+        <button id="resetBtn" type="button" class="muted" title="Réinitialiser" aria-label="Réinitialiser">↺</button>
       </div>
     </div>
   </header>
@@ -274,6 +275,18 @@
         </div>
         <p id="diffMsg" class="diff-msg">Toucher une différence sur l'une des deux images.</p>
       </div>
+
+      <div class="funfact" id="funLife">
+        <p class="fun-tag">Le saviez-vous ?</p>
+        <h3 class="fun-title">Depuis le lancement du chrono, sur Terre…</h3>
+        <div class="fun-grid">
+          <div class="fun-card birth"><span class="fun-ico" aria-hidden="true"></span><b id="ffBirths">0</b><span>bébés sont nés</span><small>≈ 4 naissances par seconde</small></div>
+          <div class="fun-card death"><span class="fun-ico" aria-hidden="true"></span><b id="ffDeaths">0</b><span>personnes sont mortes</span><small>≈ 2 décès par seconde</small></div>
+          <div class="fun-card net"><span class="fun-ico" aria-hidden="true"></span><b id="ffNet">0</b><span>habitants en plus sur la planète</span><small>≈ 2 de plus chaque seconde</small></div>
+        </div>
+        <p class="fun-src">Sources : ONU, World Population Prospects 2024 ; Our World in Data (≈ 132 millions de naissances et ≈ 63 millions de décès par an)</p>
+      </div>
+
     </section>
 
     <!-- ========== SCÈNE 4 : calculateur du scroll ========== -->
@@ -410,6 +423,18 @@
         </div>
         <button id="replayTree" type="button" class="btn-replay tree-replay">Revoir la scène</button>
         <p id="treeLine" class="ice-line"></p>
+
+        <div class="funfact sky" id="funSky">
+          <p class="fun-tag">Le saviez-vous ?</p>
+          <h3 class="fun-title">Pendant ce temps, dans le ciel…</h3>
+          <div class="fun-grid">
+            <div class="fun-card bolt"><span class="fun-ico" aria-hidden="true"></span><b id="ffBolts">0</b><span>éclairs ont frappé la Terre</span><small>≈ 44 par seconde, soit ≈ 440 toutes les 10 secondes</small></div>
+            <div class="fun-card charge"><span class="fun-ico" aria-hidden="true"></span><b id="ffPhones">0</b><span>smartphones rechargés, en théorie, avec leur énergie</span><small>1 éclair ≈ 1 milliard de joules ≈ 18 000 recharges</small></div>
+            <div class="fun-card light"><span class="fun-ico" aria-hidden="true"></span><b id="ffLight">0</b><span>tours de la Terre faits par la lumière</span><small>≈ 7,5 tours par seconde (300 000 km/s)</small></div>
+          </div>
+          <p class="fun-src">L'énergie d'un éclair ne peut pas être captée : elle dure une fraction de seconde et se perd en chaleur, lumière et bruit. Sources : NASA (taux mondial d'éclairs) ; énergie d'un éclair entre 0,2 et 7 milliards de joules selon le type.</p>
+        </div>
+
       </div>
     </section>
 
@@ -422,7 +447,7 @@
         <div id="endCounters" class="end-counters"></div>
         <p class="end-text">Réduire son temps d'écran, garder son téléphone plus longtemps, couper la lecture automatique : chaque minute compte.</p>
         <button id="restartBtn" type="button" class="btn-ghost">Recommencer</button>
-        <p class="sources">Sources : Global Carbon Budget 2025 (CO₂ total 42,2 Gt/an) · NASA GRACE 2002-2025 (Groenland ≈ 264 Gt/an, Antarctique ≈ 135 Gt/an) · PNUE (≈ 11 Mt de plastique/an dans l'océan) · Crowther et al., Nature 2015 (≈ 15 milliards d'arbres abattus/an) · Commission Lancet 2022 (≈ 9 M de décès/an liés à la pollution) · ONU Global E-waste Monitor 2024 · PNUE Food Waste Index 2024 · IPEN/BAN 2019 (œufs d'Agbogbloshie) · UNICEF & Pure Earth 2020 (plomb) · IQAir 2023 · Global Carbon Budget (CO₂ par habitant) · AIE (1 h de vidéo en ligne ≈ 36 g CO₂) · ADEME (voiture thermique moyenne ≈ 142 g CO₂e/km) · HCP, RGPH 2024 (36,8 M d'habitants au Maroc). Les compteurs ramènent ces moyennes annuelles à la seconde.</p>
+        <p class="sources">Sources : Global Carbon Budget 2025 (CO₂ total 42,2 Gt/an) · NASA GRACE-FO (Groenland ≈ 266 Gt/an, Antarctique ≈ 135 Gt/an) · GlaMBIE, Nature 2025 (glaciers ≈ 273 Gt/an) · PNUE (≈ 11 Mt de plastique/an dans l'océan) · Crowther et al., Nature 2015 (≈ 15 milliards d'arbres abattus/an) · ONU / Our World in Data (≈ 132 M de naissances et ≈ 63 M de décès par an) · NASA (≈ 44 éclairs par seconde) · Commission Lancet 2022 (≈ 9 M de décès/an liés à la pollution) · ONU Global E-waste Monitor 2024 · PNUE Food Waste Index 2024 · IPEN/BAN 2019 (œufs d'Agbogbloshie) · UNICEF & Pure Earth 2020 (plomb) · IQAir 2023 · Global Carbon Budget (CO₂ par habitant) · AIE (1 h de vidéo en ligne ≈ 36 g CO₂) · ADEME (voiture thermique moyenne ≈ 142 g CO₂e/km) · HCP, RGPH 2024 (36,8 M d'habitants au Maroc). Les compteurs ramènent ces moyennes annuelles à la seconde.</p>
       </div>
     </section>
   </main>

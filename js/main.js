@@ -2,7 +2,7 @@
 
 // Lien de la présentation Canva (Partager → Intégrer → lien qui finit par "?embed").
 // Exemple : 'https://www.canva.com/design/XXXXXXX/view?embed'
-const CANVA_URL = 'https://www.canva.com/design/DAHcU6X--cY/sAsAPpBzSQTW4VfybEAOng/view';
+const CANVA_URL = 'https://www.canva.com/design/DAHdmyNCnvc/91fZ5rJZL6iBGY5onwh3sQ/view';
 
 const DURATION = 10 * 60 * 1000; // 10 minutes
 const CO2_PER_HOUR = 36;         // g de CO₂ par heure de vidéo/scroll (AIE, moyenne mondiale)
@@ -11,7 +11,7 @@ const CO2_PER_HOUR = 36;         // g de CO₂ par heure de vidéo/scroll (AIE, 
 const SECONDS_PER_YEAR = 365 * 24 * 3600;
 const COUNTERS = [
   { label: 'CO₂ émis dans le monde', perSec: 42.2e9 / SECONDS_PER_YEAR, unit: 'tonnes de CO₂', src: 'Global Carbon Budget 2025' },
-  { label: 'Glace perdue (Groenland + Antarctique)', perSec: 399e9 / SECONDS_PER_YEAR, unit: 'tonnes de glace', src: 'NASA GRACE / GRACE-FO' },
+  { label: 'Glace perdue (Groenland, Antarctique et glaciers)', perSec: 670e9 / SECONDS_PER_YEAR, unit: 'tonnes de glace (≈ 21 000 par seconde)', src: 'NASA GRACE-FO ; GlaMBIE, Nature 2025' },
   { label: "Plastique arrivé dans l'océan", perSec: 11e9 / SECONDS_PER_YEAR, unit: 'kg de plastique', src: 'PNUE' },
   { label: 'Arbres abattus dans le monde', perSec: 15e9 / SECONDS_PER_YEAR, unit: 'arbres (≈ 15 milliards par an)', src: 'Crowther et al., Nature 2015' },
   { label: 'Décès causés par la pollution (air, eau, sols, produits toxiques)', perSec: 9e6 / SECONDS_PER_YEAR, unit: 'personnes : 1 décès sur 6 dans le monde', src: 'Commission Lancet pollution & santé, 2022', floor: true },
@@ -121,13 +121,14 @@ function togglePause() {
   else if (elapsed() < DURATION) { timer.t0 = performance.now(); timer.running = true; }
   $('pauseBtn').textContent = timer.running ? 'Pause' : 'Reprendre';
 }
-function toggleSpeed() {
+function setSpeed(v) {
   timer.acc = elapsed();
   timer.t0 = performance.now();
-  timer.speed = timer.speed === 1 ? 20 : 1;
-  $('speedBtn').classList.toggle('on', timer.speed !== 1);
-  $('speedBtn').textContent = timer.speed === 1 ? 'Démo ×20' : 'Vitesse réelle';
+  timer.speed = timer.speed === v ? 1 : v;   // second clic : retour à la vitesse réelle
+  $('speedBtn').classList.toggle('on', timer.speed === 20);
+  $('slowBtn').classList.toggle('on', timer.speed === 0.5);
 }
+function toggleSpeed() { setSpeed(20); }
 function skip(ms) {
   if (!timer.started) return;
   timer.acc = Math.min(DURATION, Math.max(0, elapsed() + ms));
@@ -154,6 +155,7 @@ $('pauseBtn').addEventListener('click', togglePause);
 $('backBtn').addEventListener('click', () => skip(-10000));
 $('fwdBtn').addEventListener('click', () => skip(10000));
 $('speedBtn').addEventListener('click', toggleSpeed);
+$('slowBtn').addEventListener('click', () => setSpeed(0.5));
 $('resetBtn').addEventListener('click', reset);
 $('restartBtn').addEventListener('click', reset);
 document.addEventListener('keydown', (e) => {
@@ -339,7 +341,9 @@ function hideResults() {
   document.querySelectorAll('.person .co2').forEach((el) => { el.textContent = ''; });
 }
 
+let countToken = 0;
 function computeResults() {
+  countToken++;
   const [mult, plabel] = PERIODS[period];
   const hs = people.map((p) => parseHours(p.hours));
   const n = people.length;
@@ -374,6 +378,7 @@ $('showResults').addEventListener('click', () => {
   $('resultsBox').hidden = false;
   $('showResults').textContent = 'Masquer les résultats';
   computeResults();
+  animateResults();
   $('resultsBox').classList.remove('appear'); void $('resultsBox').offsetWidth; $('resultsBox').classList.add('appear');
 });
 
@@ -1040,3 +1045,59 @@ function bindDuel() {
 }
 bindDuel();
 renderDuel();
+
+/* ---------- Le saviez-vous ? : compteurs qui grimpent depuis le lancement du chrono ---------- */
+const FUN = [
+  { id: 'ffBirths', perSec: 132e6 / SECONDS_PER_YEAR },
+  { id: 'ffDeaths', perSec: 63e6 / SECONDS_PER_YEAR },
+  { id: 'ffNet', perSec: (132e6 - 63e6) / SECONDS_PER_YEAR },
+  { id: 'ffBolts', perSec: 44 },
+  { id: 'ffPhones', perSec: 44 * 1e9 / 54000 },   // 1 éclair ≈ 1 GJ ; 1 recharge ≈ 15 Wh = 54 000 J
+  { id: 'ffLight', perSec: 299792.458 / 40075 }
+].map((f) => ({ ...f, el: $(f.id), last: -1 }));
+let nextBolt = 0;
+function updateFun() {
+  requestAnimationFrame(updateFun);
+  const secs = timer.started ? elapsed() / 1000 : 0;
+  FUN.forEach((f) => {
+    const v = Math.floor(f.perSec * secs);
+    if (v !== f.last) {
+      if (f.perSec < 10 && f.last >= 0) {        // petits compteurs : léger « pop » à chaque nouvelle unité
+        const card = f.el.closest('.fun-card');
+        card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+      }
+      f.last = v;
+      f.el.textContent = fmtNum(v);
+    }
+  });
+  const now = performance.now();
+  if (timer.running && now > nextBolt) {           // un flash de temps en temps sur la carte des éclairs
+    nextBolt = now + 1500 + Math.random() * 3000;
+    const c = $('ffBolts').closest('.fun-card');
+    c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash');
+  }
+}
+requestAnimationFrame(updateFun);
+
+/* ---------- Résultats du calculateur : les nombres montent de 0 à la valeur exacte ---------- */
+function countUpText(el, dur = 1300) {
+  const txt = el.textContent;
+  const m = txt.match(/\d[\d\s  ]*(,\d+)?/);
+  if (!m) return;
+  const target = parseFloat(m[0].replace(/[\s  ]/g, '').replace(',', '.'));
+  const dec = m[1] ? m[1].length - 1 : 0;
+  const before = txt.slice(0, m.index), after = txt.slice(m.index + m[0].length);
+  const t0 = performance.now(), token = countToken;
+  const step = (now) => {
+    if (token !== countToken) return;          // les valeurs ont changé entre-temps : on s'arrête
+    const k = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - k, 3);
+    el.textContent = k < 1 ? before + fmtNum(target * e, dec) + after : txt;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function animateResults() {
+  ['resTotal', 'country'].forEach((id) => countUpText($(id), 1600));
+  document.querySelectorAll('#equivs b, #instead b, .person .co2').forEach((el) => countUpText(el));
+}
