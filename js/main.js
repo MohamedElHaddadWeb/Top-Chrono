@@ -157,7 +157,6 @@ $('fwdBtn').addEventListener('click', () => skip(10000));
 $('speedBtn').addEventListener('click', toggleSpeed);
 $('slowBtn').addEventListener('click', () => setSpeed(0.5));
 $('resetBtn').addEventListener('click', reset);
-$('restartBtn').addEventListener('click', reset);
 document.addEventListener('keydown', (e) => {
   if (e.target.matches('input, textarea')) return;
   if (e.code === 'KeyM') { Sound.init(); Sound.toggle(); updateSoundBtn(); return; }
@@ -1180,9 +1179,11 @@ document.querySelectorAll('.word[data-go]').forEach((w) => w.addEventListener('c
   const stage = $('prismStage'), prism = $('prism');
   if (!stage) return;
   const faces = [...prism.querySelectorAll('.pface')];
-  const tabs = [...document.querySelectorAll('#prismTabs button')];
+  const tabs = [...document.querySelectorAll('#prismTabs button[data-face]')];
   const N = faces.length, STEP = 360 / N;
-  let angle = 0, vel = 0, hover = false, drag = null, target = null, visible = false, last = 0, hold = 0;
+  const norm = (a) => ((a % 360) + 540) % 360 - 180;
+  let angle = 0, vel = 0, hover = false, drag = null, target = null, visible = false, last = 0, hold = 0, stable = false;
+  const snap = () => angle + norm(Math.round(-angle / STEP) * -STEP - angle);   // face la plus proche, bien de face
   const AUTO = -0.009;   // degrés par ms : un tour complet en ≈ 40 s
 
   function layout() {
@@ -1193,7 +1194,6 @@ document.querySelectorAll('.word[data-go]').forEach((w) => w.addEventListener('c
     faces.forEach((f, i) => { f.style.transform = `rotateY(${i * STEP}deg) translateZ(${r.toFixed(1)}px)`; });
     prism.style.setProperty('--r', r + 'px');
   }
-  const norm = (a) => ((a % 360) + 540) % 360 - 180;
   function render() {
     prism.style.transform = `translateZ(calc(var(--r) * -1)) rotateY(${angle.toFixed(2)}deg)`;
     let front = 0, best = 999;
@@ -1213,7 +1213,9 @@ document.querySelectorAll('.word[data-go]').forEach((w) => w.addEventListener('c
       if (target !== null) {
         const d = target - angle;
         angle += d * Math.min(1, dt * 0.006);
-        if (Math.abs(d) < 0.1) { angle = target; target = null; hold = 3500; }
+        if (Math.abs(d) < 0.05) { angle = target; target = null; hold = 3500; }
+      } else if (stable) {
+        // image stable : rien ne bouge
       } else if (Math.abs(vel) > 0.002) {
         angle += vel * dt; vel *= Math.pow(0.995, dt);
       } else if (hold > 0) {
@@ -1243,7 +1245,23 @@ document.querySelectorAll('.word[data-go]').forEach((w) => w.addEventListener('c
     vel = ((e.clientX - drag.lx) * 0.35) / Math.max(1, now - drag.t);
     drag.lx = e.clientX; drag.t = now;
   });
-  const end = () => { if (!drag) return; drag = null; stage.classList.remove('drag'); vel = Math.max(-0.6, Math.min(0.6, vel)); };
+  const end = () => {
+    if (!drag) return;
+    drag = null; stage.classList.remove('drag');
+    if (stable) { vel = 0; target = snap(); return; }   // stable : on se recale bien droit
+    vel = Math.max(-0.6, Math.min(0.6, vel));
+  };
+  const lock = $('prismLock');
+  lock.addEventListener('click', () => {
+    stable = !stable;
+    lock.classList.toggle('on', stable);
+    lock.setAttribute('aria-pressed', stable);
+    const lbl = stable ? 'Relancer la rotation' : "Stabiliser l'image";
+    lock.setAttribute('aria-label', lbl); lock.title = lbl;
+    vel = 0;
+    if (stable) target = snap(); else hold = 0;
+    if (!visible) { angle = stable ? snap() : angle; target = null; render(); }
+  });
   stage.addEventListener('pointerup', end);
   stage.addEventListener('pointercancel', end);
   tabs.forEach((t, i) => t.addEventListener('click', () => {
@@ -1253,4 +1271,50 @@ document.querySelectorAll('.word[data-go]').forEach((w) => w.addEventListener('c
   }));
   new ResizeObserver(layout).observe(stage);
   layout(); render();
+})();
+
+/* ---------- Écran de fin : poussières, respiration en temps réel ---------- */
+(() => {
+  const dust = $('endDust');
+  if (dust) {
+    let h = '';
+    for (let i = 0; i < 34; i++) {
+      const sz = (1.5 + Math.random() * 3).toFixed(1);
+      h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${(14 + Math.random() * 18).toFixed(1)}s;animation-delay:${(-Math.random() * 30).toFixed(1)}s"></i>`;
+    }
+    dust.innerHTML = h;
+  }
+  const BPM = 15, LITRE = 0.5;   // au repos : ≈ 15 respirations par minute, ≈ 0,5 L d'air chacune
+  (function tick() {
+    const secs = timer.started ? elapsed() / 1000 : 0;
+    const n = Math.floor(secs * BPM / 60);
+    $('breathN').textContent = fmtNum(n);
+    const l = Math.round(n * LITRE);
+    $('breathL').textContent = fmtNum(l) + (l > 1 ? ' litres' : ' litre');
+    setTimeout(tick, 250);
+  })();
+})();
+
+/* ---------- Fenêtre « Des questions ? » ---------- */
+(() => {
+  const qa = $('qa');
+  const words = 'Des questions ?'.split(' ');
+  let k = 0;
+  $('qaTitle').innerHTML = words.map((w, wi) => `<span class="qa-word w${wi}">${[...w].map((c) => `<span class="qa-l" style="--k:${k++}">${c}</span>`).join('')}</span>`).join(' ');
+  function open() {
+    qa.hidden = false;
+    void qa.offsetWidth;
+    qa.classList.add('in');
+    document.body.classList.add('qa-open');
+    if (window.Sound) Sound.swell();
+  }
+  function close() {
+    qa.classList.remove('in');
+    document.body.classList.remove('qa-open');
+    setTimeout(() => { if (!qa.classList.contains('in')) qa.hidden = true; }, 900);
+  }
+  $('qBtn').addEventListener('click', open);
+  $('qaClose').addEventListener('click', close);
+  $('restartBtn').addEventListener('click', reset);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !qa.hidden) close(); });
 })();
