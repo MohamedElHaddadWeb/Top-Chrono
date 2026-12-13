@@ -22,8 +22,8 @@
   const STAGES = [
     { at: 0, text: 'Ce cèdre de l’Atlas a peut-être plusieurs siècles. Il ne peut pas fuir l’air qu’il respire.' },
     { at: 2, text: 'Fumées d’usines, de voitures, de charbon : les polluants voyagent sur des centaines de kilomètres.' },
-    { at: 5.5, text: 'Ces fumées rendent la pluie acide : elle brûle les aiguilles et appauvrit le sol.' },
-    { at: 9, text: 'L’ozone de la pollution fait jaunir les aiguilles. Affaibli, l’arbre résiste moins à la sécheresse et aux insectes.' },
+    { at: 5.5, text: 'Ces fumées rendent la pluie acide : elle brûle les feuilles et appauvrit le sol.' },
+    { at: 9, text: 'L’ozone de la pollution fait jaunir les feuilles de l’arbre. Affaibli, l’arbre résiste moins à la sécheresse et aux insectes.' },
     { at: 14.5, text: 'Les branches meurent une à une. Au Maroc, le cèdre de l’Atlas est classé « en danger » par l’UICN depuis 2013.' },
     { at: 21, text: 'La Terre a perdu près de la moitié de ses arbres depuis les débuts de l’agriculture.' }
   ];
@@ -138,7 +138,7 @@
   bar.innerHTML = Array.from({ length: 10 }, () => '<i></i>').join('');
   const segs = [...bar.children];
   const stageList = document.getElementById('treeStages');
-  const LABELS = ['Fumées', 'Pluies acides', 'Aiguilles jaunies', 'Branches mortes', 'Arbre mort'];
+  const LABELS = ['Fumées', 'Pluies acides', 'Feuilles jaunies', 'Branches mortes', 'Arbre mort'];
   stageList.innerHTML = LABELS.map((l) => `<li>${l}</li>`).join('');
   const stageLis = [...stageList.children];
 

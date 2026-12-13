@@ -14,7 +14,7 @@ const COUNTERS = [
   { label: 'Glace perdue (Groenland, Antarctique et glaciers)', perSec: 670e9 / SECONDS_PER_YEAR, unit: 'tonnes de glace (≈ 21 000 par seconde)', src: 'NASA GRACE-FO ; GlaMBIE, Nature 2025' },
   { label: "Plastique arrivé dans l'océan", perSec: 11e9 / SECONDS_PER_YEAR, unit: 'kg de plastique', src: 'PNUE' },
   { label: 'Arbres abattus dans le monde', perSec: 15e9 / SECONDS_PER_YEAR, unit: 'arbres (≈ 15 milliards par an)', src: 'Crowther et al., Nature 2015' },
-  { label: 'Décès causés par la pollution (air, eau, sols, produits toxiques)', perSec: 9e6 / SECONDS_PER_YEAR, unit: 'personnes : 1 décès sur 6 dans le monde', src: 'Commission Lancet pollution & santé, 2022', floor: true },
+  { label: 'Décès causés par la pollution (air, eau, sols, produits toxiques)', perSec: 9e6 / SECONDS_PER_YEAR, unit: 'personnes, uniquement à cause de la pollution (≈ 1 décès sur 6 dans le monde)', src: 'Commission Lancet pollution & santé, 2022', floor: true },
   { label: 'Déchets électroniques produits', perSec: 62e9 / SECONDS_PER_YEAR, unit: 'kg (téléphones, écrans, câbles…)', src: 'ONU, Global E-waste Monitor 2024' },
   { label: 'Nourriture gaspillée', perSec: 1.05e9 / SECONDS_PER_YEAR, unit: 'tonnes de nourriture', src: 'PNUE, Food Waste Index 2024' }
 ];
@@ -1152,3 +1152,25 @@ function animateResults() {
     if (en[0].isIntersecting) { $('words').classList.add('play'); obs.disconnect(); }
   }, { threshold: 0.3 }).observe($('words'));
 })();
+
+/* ---------- Aller voir une information, puis revenir là où on était ---------- */
+const returnBtn = document.createElement('button');
+returnBtn.type = 'button'; returnBtn.className = 'go-return'; returnBtn.hidden = true;
+document.body.appendChild(returnBtn);
+let returnTo = null;
+returnBtn.addEventListener('click', () => {
+  returnBtn.hidden = true;
+  if (returnTo) returnTo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+function goAndFlash(el, label, back) {
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('seen-flash'); void el.offsetWidth; el.classList.add('seen-flash');
+  setTimeout(() => el.classList.remove('seen-flash'), 3200);
+  returnTo = back; returnBtn.textContent = label; returnBtn.hidden = false;
+}
+document.querySelectorAll('.word[data-go]').forEach((w) => w.addEventListener('click', (e) => {
+  const el = document.querySelector(w.dataset.go);
+  if (!el) return;
+  e.preventDefault();
+  goAndFlash(el, '‹ Retour à la conclusion', $('words'));
+}));

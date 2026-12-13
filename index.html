@@ -73,9 +73,9 @@
         <a href="#toxique" data-section="toxique">Toxique</a>
         <a href="#jeu" data-section="jeu">Jeu</a>
         <a href="#scroll" data-section="scroll">Scroll</a>
-        <a href="#defi" data-section="defi">Défi</a>
         <a href="#banquise" data-section="banquise">Banquise</a>
         <a href="#arbre" data-section="arbre">Arbre</a>
+        <a href="#defi" data-section="defi">Défi</a>
         <a href="#conclusion" data-section="conclusion">Conclusion</a>
         <a href="#fin" data-section="fin">Fin</a>
       </nav>
@@ -344,45 +344,6 @@
       </div>
     </section>
 
-    <!-- ========== SCÈNE : Le juste chiffre (jeu à 4 joueurs max) ========== -->
-    <section id="defi" class="section wrap" data-color="#FF7AB6">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow pink">Défi</p>
-          <h2>Trouve la bonne réponse</h2>
-          <p class="sub">5 questions sur tout ce qui a été vu. Le nombre le plus proche de la réalité gagne la manche ; une réponse plus de 3 fois trop grande ou trop petite ne compte pas.</p>
-        </div>
-        <span class="arrival" data-arrival="defi"></span>
-      </div>
-      <div id="est" class="est">
-        <div id="estSetup" class="est-setup">
-          <div class="est-count">
-            <span class="est-label">Joueurs</span>
-            <button type="button" id="estMinus" aria-label="Retirer un joueur">−</button>
-            <b id="estN">2</b>
-            <button type="button" id="estPlus" aria-label="Ajouter un joueur">+</button>
-          </div>
-          <div id="estNames" class="est-names"></div>
-          <button type="button" id="estStart" class="btn-show est-go">Lancer le défi</button>
-        </div>
-        <div id="estPlay" class="est-play" hidden>
-          <div class="est-top"><span id="estRound" class="est-round"></span><div id="estScores" class="est-scores"></div></div>
-          <h3 id="estQ" class="est-q"></h3>
-          <p id="estHint" class="est-hint"></p>
-          <div id="estInputs" class="est-inputs"></div>
-          <p id="estErr" class="calc-error est-err"></p>
-          <div id="estLine" class="est-line" hidden><div class="est-axis"></div></div>
-          <p id="estAnswer" class="est-answer"></p>
-          <div class="est-actions">
-            <button type="button" id="estPrev" class="btn-ghost est-prev">‹ Joueurs</button>
-            <button type="button" id="estReveal" class="btn-show">Révéler la réponse</button>
-            <button type="button" id="estNext" class="btn-show" hidden>Question suivante</button>
-          </div>
-        </div>
-        <div id="estEnd" class="est-end" hidden></div>
-      </div>
-    </section>
-
     <!-- ========== SCÈNE 5 : banquise ========== -->
     <section id="banquise" class="section" data-color="#CFEFFF">
       <div class="wrap">
@@ -443,7 +404,7 @@
         </div>
         <div class="ice-layout">
           <div class="ice-scene">
-            <svg id="treeSvg" viewBox="0 0 1000 420" role="img" aria-label="Un vieux cèdre de l'Atlas qui perd ses aiguilles et ses branches sous l'effet de la pollution"></svg>
+            <svg id="treeSvg" viewBox="0 0 1000 420" role="img" aria-label="Un vieux cèdre de l'Atlas qui perd ses feuilles et ses branches sous l'effet de la pollution"></svg>
           </div>
           <div class="collapse-box tree-box">
             <div id="treeBar" class="collapse-bar tree-bar" aria-hidden="true"></div>
@@ -477,6 +438,45 @@
       </div>
     </section>
 
+    <!-- ========== DÉFI : Trouve la bonne réponse ========== -->
+    <section id="defi" class="section wrap" data-color="#FF7AB6">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow pink">Défi</p>
+          <h2>Trouve la bonne réponse</h2>
+          <p class="sub">5 questions sur tout ce qui a été vu. La réponse la plus proche gagne 1 point, les autres réponses dans la zone acceptée (± 50 %) gagnent 0,5 point. Hors zone : aucun point.</p>
+        </div>
+        <span class="arrival" data-arrival="defi"></span>
+      </div>
+      <div id="est" class="est">
+        <div id="estSetup" class="est-setup">
+          <div class="est-count">
+            <span class="est-label">Joueurs</span>
+            <button type="button" id="estMinus" aria-label="Retirer un joueur">−</button>
+            <b id="estN">2</b>
+            <button type="button" id="estPlus" aria-label="Ajouter un joueur">+</button>
+          </div>
+          <div id="estNames" class="est-names"></div>
+          <button type="button" id="estStart" class="btn-show est-go">Lancer le défi</button>
+        </div>
+        <div id="estPlay" class="est-play" hidden>
+          <div class="est-top"><span id="estRound" class="est-round"></span><div id="estScores" class="est-scores"></div></div>
+          <h3 id="estQ" class="est-q"></h3>
+          <p id="estHint" class="est-hint"></p>
+          <div id="estInputs" class="est-inputs"></div>
+          <p id="estErr" class="calc-error est-err"></p>
+          <div id="estLine" class="est-line" hidden><div class="est-axis"></div></div>
+          <p id="estAnswer" class="est-answer"></p>
+          <div class="est-actions">
+            <button type="button" id="estPrev" class="btn-ghost est-prev">‹ Joueurs</button>
+            <button type="button" id="estReveal" class="btn-show">Révéler la réponse</button>
+            <button type="button" id="estNext" class="btn-show" hidden>Question suivante</button>
+          </div>
+        </div>
+        <div id="estEnd" class="est-end" hidden></div>
+      </div>
+    </section>
+
     <!-- ========== CONCLUSION ========== -->
     <section id="conclusion" class="section concl-sec" data-color="#FFC14D">
       <div class="concl wrap" id="concl">
@@ -498,10 +498,10 @@
       <div class="words wrap" id="words">
         <h3 class="words-title">Ce qu'il faut retenir, en quatre mots</h3>
         <div class="words-grid">
-          <a class="word" href="#scroll" style="--i:0;--w:#B69CFF"><span class="word-n">01</span><strong>Invisible</strong><b>36 g/h</b><p>Ni le CO₂ d'une heure de scroll, ni les dioxines d'un œuf d'Agbogbloshie ne se voient. Ils sont pourtant bien là.</p></a>
-          <a class="word" href="#toxique" style="--i:1;--w:#FFC14D"><span class="word-n">02</span><strong>Injuste</strong><b>× 14</b><p>Une personne en Islande émet autant de CO₂ que 14 personnes au Ghana. Mais c'est à Accra que brûlent les déchets.</p></a>
-          <a class="word" href="#banquise" style="--i:2;--w:#7CC4FA"><span class="word-n">03</span><strong>Irréversible</strong><b>21 000 t/s</b><p>Okjökull, premier glacier islandais déclaré mort en 2014. La glace perdue ne revient pas à l'échelle d'une vie.</p></a>
-          <a class="word good" href="#toxique" style="--i:3;--w:#7BD389"><span class="word-n">04</span><strong>Évitable</strong><b>1 décès sur 6</b><p>La pollution est la première cause environnementale de maladie et de décès prématurés. Et elle peut être évitée.</p></a>
+          <a class="word" data-go="#scroll .lead" href="#scroll" style="--i:0;--w:#B69CFF"><span class="word-n">01</span><strong>Invisible</strong><b>36 g/h</b><p>Ni le CO₂ d'une heure de scroll, ni les dioxines d'un œuf d'Agbogbloshie ne se voient. Ils sont pourtant bien là.</p></a>
+          <a class="word" data-go="#duel" href="#toxique" style="--i:1;--w:#FFC14D"><span class="word-n">02</span><strong>Injuste</strong><b>× 14</b><p>Une personne en Islande émet autant de CO₂ que 14 personnes au Ghana. Mais c'est à Accra que brûlent les déchets.</p></a>
+          <a class="word" data-go="#banquise .ice-layout" href="#banquise" style="--i:2;--w:#7CC4FA"><span class="word-n">03</span><strong>Irréversible</strong><b>21 000 t/s</b><p>Okjökull, premier glacier islandais déclaré mort en 2014. La glace perdue ne revient pas à l'échelle d'une vie.</p></a>
+          <a class="word good" data-go=".tox-hero" href="#toxique" style="--i:3;--w:#7BD389"><span class="word-n">04</span><strong>Évitable</strong><b>1 décès sur 6</b><p>La pollution est la première cause environnementale de maladie et de décès prématurés. Et elle peut être évitée.</p></a>
         </div>
         <p class="words-end">Ce qui se passe dans le monde en 10 minutes dépend aussi de ce qui se fait pendant les 10 suivantes.</p>
         <p class="sources words-src">Sources : AIE (36 g CO₂ par heure de vidéo) · IPEN/BAN 2019 · Our World in Data / Global Carbon Budget (9,7 t et 0,7 t de CO₂ par habitant) · NASA GRACE-FO ; GlaMBIE 2025 · Commission Lancet sur la pollution et la santé, 2017 et 2022.</p>
