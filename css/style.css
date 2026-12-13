@@ -522,8 +522,14 @@ body.finished .end-clock { animation: shake .6s 3; }
 .est { padding: 28px; border-radius: 22px; background: linear-gradient(160deg, #1A1020, #0C0F1A); border: 1px solid #2A1E33; }
 .est .btn-show { background: #E04F95; }
 .est .btn-show:hover { background: #C93E82; }
-.est-label { margin: 0 0 10px; color: var(--muted); }
-.est-count { display: flex; gap: 8px; margin-bottom: 22px; }
+.est-label { color: var(--muted); margin-right: 6px; }
+.est-count { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+.est-count b { min-width: 40px; text-align: center; font-family: var(--display); font-size: 30px; color: #FF7AB6; }
+.est-count button:disabled { opacity: .35; cursor: default; }
+.est-del { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; }
+.est-del:hover { background: #2A1E33; color: #FF8A8A; }
+.est-podium { flex-wrap: nowrap; overflow-x: auto; }
+.est-pl { flex: 0 1 120px; min-width: 70px; }
 .est-count button { width: 54px; height: 54px; border-radius: 14px; border: 1px solid #3A2A45; background: transparent; color: var(--text); font-family: var(--display); font-size: 22px; font-weight: 700; }
 .est-count button.on { background: #FF7AB6; color: #1A0A12; border-color: #FF7AB6; }
 .est-names { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 22px; }

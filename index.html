@@ -349,17 +349,19 @@
     <section id="defi" class="section wrap" data-color="#FF7AB6">
       <div class="section-head">
         <div>
-          <p class="eyebrow pink">Défi · 1 à 4 joueurs</p>
+          <p class="eyebrow pink">Défi · pour ceux qui ont suivi</p>
           <h2>Le juste chiffre</h2>
-          <p class="sub">4 questions. Chaque joueur (ou équipe) propose un nombre : le plus proche de la réalité gagne la manche.</p>
+          <p class="sub">5 questions sur tout ce qui a été vu dans le site. Chaque joueur (ou équipe) propose un nombre : le plus proche de la réalité gagne la manche.</p>
         </div>
         <span class="arrival" data-arrival="defi"></span>
       </div>
       <div id="est" class="est">
         <div id="estSetup" class="est-setup">
-          <p class="est-label">Nombre de joueurs</p>
-          <div class="est-count" id="estCount">
-            <button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4" class="on">4</button>
+          <div class="est-count">
+            <span class="est-label">Joueurs</span>
+            <button type="button" id="estMinus" aria-label="Retirer un joueur">−</button>
+            <b id="estN">2</b>
+            <button type="button" id="estPlus" aria-label="Ajouter un joueur">+</button>
           </div>
           <div id="estNames" class="est-names"></div>
           <button type="button" id="estStart" class="btn-show est-go">Lancer le défi</button>

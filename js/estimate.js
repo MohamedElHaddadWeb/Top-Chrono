@@ -1,49 +1,62 @@
-/* Le juste chiffre : 4 questions, 1 à 4 joueurs (ou équipes). Le plus proche gagne la manche. */
+/* Le juste chiffre : 5 questions sur ce qui a été vu dans le site, autant de joueurs que voulu. Le plus proche gagne la manche. */
 (() => {
   const Q = [
-    { q: 'Combien de kilos de matières premières faut-il extraire pour fabriquer un seul smartphone de 150 g ?',
-      hint: 'Réponse en kilos', unit: 'kg', answer: 70,
-      fact: 'Environ <b>70 kg</b> de matières (métaux, minerais, plastiques…) pour un téléphone de 150 g : près de 470 fois son poids.', src: 'Insee ; CEA' },
-    { q: 'Combien de smartphones neufs ont été vendus dans le monde en 2024 ?',
-      hint: 'Réponse en millions', unit: 'millions', answer: 1239,
-      fact: 'Environ <b>1,24 milliard</b> de smartphones neufs en une seule année, soit près de 40 par seconde.', src: 'IDC, 2025' },
-    { q: 'Combien d’e-mails sont envoyés et reçus chaque jour dans le monde ?',
-      hint: 'Réponse en milliards', unit: 'milliards', answer: 376,
-      fact: 'Environ <b>376 milliards</b> d’e-mails par jour. Chacun passe par des data centers qui tournent jour et nuit.', src: 'The Radicati Group, 2024' },
-    { q: 'Combien de litres d’eau faut-il pour fabriquer un seul jean ?',
-      hint: 'Réponse en litres', unit: 'litres', answer: 7500,
-      fact: 'Environ <b>7 500 litres</b> : ce qu’une personne boit en environ 10 ans (2 litres par jour). La mode est l’une des industries les plus polluantes.', src: 'PNUE, 2019' }
+    { q: 'Combien de tonnes de glace la Terre perd-elle chaque seconde (Groenland, Antarctique et glaciers) ?',
+      hint: 'Réponse en tonnes, par seconde', unit: 'tonnes', answer: 21000,
+      fact: 'Environ <b>21 000 tonnes par seconde</b>, soit près de 1,8 milliard de tonnes par jour. Vu dans « En direct » et « Banquise ».', src: 'NASA GRACE-FO ; GlaMBIE 2025' },
+    { q: 'Au Maroc, combien de m³ d’eau reste-t-il par habitant et par an aujourd’hui ?',
+      hint: 'Réponse en m³ (il y en avait 2 560 en 1960)', unit: 'm³', answer: 600,
+      fact: 'Environ <b>600 m³</b>, sous le seuil de pénurie (1 000 m³). Vu dans « Et au Maroc ? ».', src: 'Banque mondiale' },
+    { q: 'Un seul œuf pondu à Agbogbloshie (Ghana) dépasse la dose de dioxines tolérable de combien de fois ?',
+      hint: 'Réponse en « fois »', unit: 'fois', answer: 220,
+      fact: '<b>220 fois</b> la dose tolérable par jour selon l’Europe. Vu dans « Toxique » et sur le globe.', src: 'IPEN & BAN, 2019' },
+    { q: 'Combien de grammes de CO₂ pour 1 heure de vidéo ou de scroll ?',
+      hint: 'Réponse en grammes', unit: 'g', answer: 36,
+      fact: 'Environ <b>36 g</b> par heure. Multiplié par des milliards d’heures d’écran, cela devient énorme. Vu dans « Scroll ».', src: 'Agence internationale de l’énergie' },
+    { q: 'Combien d’éclairs frappent la Terre chaque seconde ?',
+      hint: 'Réponse en éclairs par seconde', unit: 'éclairs', answer: 44,
+      fact: 'Environ <b>44 par seconde</b>, soit près de 440 toutes les 10 secondes. Vu dans « Le saviez-vous ? » après le cèdre.', src: 'NASA' }
   ];
-  const COLORS = ['#FF7AB6', '#7CC4FA', '#FFC14D', '#7BD389'];
+  const PALETTE = ['#FF7AB6', '#7CC4FA', '#FFC14D', '#7BD389', '#C9B6FF', '#FF8A3D', '#4FD1C5', '#FF5A5A', '#E6E6E6', '#A3E635'];
+    const col = (i) => PALETTE[i % PALETTE.length];
   const $ = (id) => document.getElementById(id);
   const fmt = (x) => x.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let n = 4, names = ['Joueur 1', 'Joueur 2', 'Joueur 3', 'Joueur 4'], scores = [], round = 0;
+  let names = ['Joueur 1', 'Joueur 2'], scores = [], round = 0;
+  const count = () => names.length;
 
   function renderNames() {
-    $('estNames').innerHTML = Array.from({ length: n }, (_, i) =>
-      `<label class="est-name" style="--c:${COLORS[i]}"><i></i><input type="text" maxlength="16" value="${esc(names[i])}" data-i="${i}" aria-label="Nom du joueur ${i + 1}"></label>`).join('');
+    $('estN').textContent = count();
+    $('estMinus').disabled = count() <= 1;
+    $('estNames').innerHTML = names.map((nm, i) =>
+      `<label class="est-name" style="--c:${col(i)}"><i></i><input type="text" maxlength="16" value="${esc(nm)}" placeholder="Joueur ${i + 1}" data-i="${i}" aria-label="Nom du joueur ${i + 1}">${count() > 1 ? `<button type="button" class="est-del" data-del="${i}" aria-label="Supprimer ce joueur">×</button>` : ''}</label>`).join('');
   }
-  $('estCount').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    n = +b.dataset.n;
-    $('estCount').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  $('estPlus').addEventListener('click', () => {
+    names.push(`Joueur ${count() + 1}`); renderNames();
+    const ins = $('estNames').querySelectorAll('input'); ins[ins.length - 1].select();
+  });
+  $('estMinus').addEventListener('click', () => { if (count() > 1) { names.pop(); renderNames(); } });
+  $('estNames').addEventListener('click', (e) => {
+    const d = e.target.closest('[data-del]'); if (!d) return;
+    e.preventDefault();
+    names.splice(+d.dataset.del, 1);
+    names = names.map((nm, i) => (/^Joueur \d+$/.test(nm) ? `Joueur ${i + 1}` : nm));
     renderNames();
   });
   $('estNames').addEventListener('input', (e) => { if (e.target.dataset.i) names[+e.target.dataset.i] = e.target.value; });
 
   const playerName = (i) => (names[i] || '').trim() || `Joueur ${i + 1}`;
   function renderScores() {
-    $('estScores').innerHTML = Array.from({ length: n }, (_, i) =>
-      `<span style="--c:${COLORS[i]}"><i></i>${esc(playerName(i))} <b>${scores[i]}</b></span>`).join('');
+    $('estScores').innerHTML = names.map((_, i) =>
+      `<span style="--c:${col(i)}"><i></i>${esc(playerName(i))} <b>${scores[i]}</b></span>`).join('');
   }
   function renderRound() {
     const r = Q[round];
     $('estRound').textContent = `Question ${round + 1} / ${Q.length}`;
     $('estQ').textContent = r.q;
     $('estHint').textContent = r.hint;
-    $('estInputs').innerHTML = Array.from({ length: n }, (_, i) =>
-      `<label class="est-in" style="--c:${COLORS[i]}"><span>${esc(playerName(i))}</span><input type="text" inputmode="decimal" placeholder="?" data-i="${i}" autocomplete="off"><em>${r.unit}</em></label>`).join('');
+    $('estInputs').innerHTML = names.map((_, i) =>
+      `<label class="est-in" style="--c:${col(i)}"><span>${esc(playerName(i))}</span><input type="text" inputmode="decimal" placeholder="?" data-i="${i}" autocomplete="off"><em>${r.unit}</em></label>`).join('');
     $('estLine').hidden = true;
     $('estLine').querySelectorAll('.est-mark').forEach((m) => m.remove());
     $('estAnswer').innerHTML = '';
@@ -57,7 +70,7 @@
     if (v !== e.target.value) e.target.value = v;
   });
   $('estStart').addEventListener('click', () => {
-    scores = Array(n).fill(0); round = 0;
+    scores = Array(count()).fill(0); round = 0;
     $('estSetup').hidden = true; $('estEnd').hidden = true; $('estPlay').hidden = false;
     renderRound();
     if (window.Sound) Sound.swell();
@@ -87,7 +100,7 @@
       d.innerHTML = html; line.appendChild(d);
       requestAnimationFrame(() => requestAnimationFrame(() => { d.style.left = left + '%'; }));
     };
-    vals.forEach((v, i) => mk(`p${winners.includes(i) ? ' win' : ''}`, pos(v), `<i></i><span>${esc(playerName(i))}<b>${fmt(v)}</b></span>`, COLORS[i], i * 0.15));
+    vals.forEach((v, i) => mk(`p${winners.includes(i) ? ' win' : ''}`, pos(v), `<i></i><span>${esc(playerName(i))}<b>${fmt(v)}</b></span>`, col(i), i * 0.15));
     mk('truth', pos(r.answer), `<i></i><span>Réponse<b>${fmt(r.answer)} ${r.unit}</b></span>`, '#fff', 0.9);
 
     const wn = winners.map(playerName).join(' et ');
@@ -101,14 +114,15 @@
   $('estNext').addEventListener('click', () => {
     if (round < Q.length - 1) { round++; renderRound(); return; }
     $('estPlay').hidden = true;
-    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => scores[b] - scores[a]);
+    const order = names.map((_, i) => i).sort((a, b) => scores[b] - scores[a]);
     const top = scores[order[0]];
+    const rank = (i) => 1 + scores.filter((x) => x > scores[i]).length;
     const champs = order.filter((i) => scores[i] === top).map(playerName);
     $('estEnd').hidden = false;
     $('estEnd').innerHTML = `
       <p class="eyebrow pink">Résultat</p>
-      <h3>${n === 1 ? `Score : ${top} / ${Q.length}` : champs.length > 1 ? 'Égalité en tête : ' + esc(champs.join(', ')) : esc(champs[0]) + ' remporte le défi !'}</h3>
-      <div class="est-podium">${order.map((i, k) => `<div class="est-pl" style="--c:${COLORS[i]};--h:${30 + (scores[i] / Q.length) * 70}%"><span>${esc(playerName(i))}</span><div><b>${scores[i]}</b></div><em>${k + 1}<sup>${k ? 'e' : 'er'}</sup></em></div>`).join('')}</div>
+      <h3>${count() === 1 ? `Score : ${top} / ${Q.length}` : champs.length > 1 ? 'Égalité en tête : ' + esc(champs.join(', ')) : esc(champs[0]) + ' remporte le défi !'}</h3>
+      <div class="est-podium">${order.map((i, k) => `<div class="est-pl" style="--c:${col(i)};--h:${30 + (scores[i] / Q.length) * 70}%"><span>${esc(playerName(i))}</span><div><b>${scores[i]}</b></div><em>${rank(i)}<sup>${rank(i) > 1 ? 'e' : 'er'}</sup></em></div>`).join('')}</div>
       <p class="est-moral">Des chiffres souvent bien plus grands qu’on ne l’imagine : c’est tout le problème de la pollution « invisible ».</p>
       <button type="button" id="estAgain" class="btn-ghost">Rejouer</button>`;
     $('estAgain').addEventListener('click', () => { $('estEnd').hidden = true; $('estSetup').hidden = false; });
