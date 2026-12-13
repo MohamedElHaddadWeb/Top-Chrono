@@ -516,6 +516,65 @@ body.finished .end-clock { animation: shake .6s 3; }
 @keyframes popNum { 40% { transform: scale(1.06); } }
 .fun-src { margin: 16px 0 0; font-size: 12px; color: #6F7B90; }
 
+
+/* ----- Le juste chiffre ----- */
+.pink { color: #FF7AB6; }
+.est { padding: 28px; border-radius: 22px; background: linear-gradient(160deg, #1A1020, #0C0F1A); border: 1px solid #2A1E33; }
+.est .btn-show { background: #E04F95; }
+.est .btn-show:hover { background: #C93E82; }
+.est-label { margin: 0 0 10px; color: var(--muted); }
+.est-count { display: flex; gap: 8px; margin-bottom: 22px; }
+.est-count button { width: 54px; height: 54px; border-radius: 14px; border: 1px solid #3A2A45; background: transparent; color: var(--text); font-family: var(--display); font-size: 22px; font-weight: 700; }
+.est-count button.on { background: #FF7AB6; color: #1A0A12; border-color: #FF7AB6; }
+.est-names { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 22px; }
+.est-name { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 14px; border: 1px solid #2E2438; background: #120D1A; }
+.est-name i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); flex: none; }
+.est-name input { flex: 1; min-width: 0; height: 52px; border: 0; background: transparent; color: var(--text); font-size: 17px; outline: none; }
+.est-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.est-round { font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: #FF7AB6; }
+.est-scores { display: flex; flex-wrap: wrap; gap: 8px; }
+.est-scores span { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #1A1424; font-size: 14px; }
+.est-scores i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.est-scores b { font-family: var(--display); color: var(--c); font-size: 16px; }
+.est-q { margin: 0 0 6px; font-family: var(--display); font-size: clamp(24px, 3vw, 34px); line-height: 1.2; }
+.est-hint { margin: 0 0 20px; color: var(--muted); }
+.est-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.est-in { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; background: #120D1A; border: 1px solid #2E2438; border-top: 3px solid var(--c); }
+.est-in span { font-size: 14px; color: var(--c); font-weight: 600; }
+.est-in input { height: 50px; border-radius: 10px; border: 1px solid #3A2A45; background: #0B0812; color: var(--text); font-family: var(--display); font-size: 24px; font-weight: 700; padding: 0 12px; outline: none; }
+.est-in input:focus { border-color: var(--c); }
+.est-in input:disabled { opacity: .7; }
+.est-in em { font-style: normal; font-size: 13px; color: var(--muted); }
+.est-err { margin-top: 12px; }
+.est-line { position: relative; height: 150px; margin: 26px 8px 4px; }
+.est-axis { position: absolute; left: 0; right: 0; top: 74px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #2A1E33, #4A3456, #2A1E33); }
+.est-mark { position: absolute; left: 50%; top: 0; height: 150px; transform: translateX(-50%); transition: left 1.2s cubic-bezier(.2,.8,.2,1) var(--d); }
+.est-mark i { position: absolute; left: 50%; top: 66px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px #0C0F1A, 0 0 14px var(--c); }
+.est-mark span { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; color: var(--c); text-align: center; display: flex; flex-direction: column; }
+.est-mark span b { font-family: var(--display); font-size: 16px; color: var(--text); }
+.est-mark.p span { top: 92px; }
+.est-mark.p:nth-of-type(odd) span { top: 0; }
+.est-mark.truth { z-index: 2; }
+.est-mark.truth i { width: 4px; height: 70px; top: 40px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 16px #fff; }
+.est-mark.truth span { top: 112px; color: #fff; font-weight: 700; }
+.est-mark.win i { animation: winPulse 1.2s ease-in-out 1.4s 3; }
+@keyframes winPulse { 50% { transform: scale(1.5); } }
+.est-answer { margin: 18px 0 0; font-size: 17px; color: #D6DEE8; min-height: 1.5em; }
+.est-answer b { color: #FF7AB6; }
+.est-answer .src { display: inline; margin-left: 6px; }
+.est-win { display: inline-block; margin-right: 6px; padding: 4px 12px; border-radius: 999px; background: #FF7AB6; color: #1A0A12; font-weight: 700; }
+.est-actions { margin-top: 20px; display: flex; gap: 10px; }
+.est-end { text-align: center; animation: ccIn .6s ease-out; }
+.est-end h3 { margin: 0 0 24px; font-family: var(--display); font-size: clamp(26px, 4vw, 40px); }
+.est-podium { display: flex; justify-content: center; align-items: flex-end; gap: 14px; height: 240px; margin-bottom: 20px; }
+.est-pl { width: 120px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; }
+.est-pl span { font-weight: 600; color: var(--c); }
+.est-pl div { width: 100%; height: var(--h); border-radius: 14px 14px 4px 4px; background: linear-gradient(180deg, var(--c), transparent 140%); display: flex; justify-content: center; padding-top: 10px; animation: podUp 1s cubic-bezier(.2,.8,.2,1); transform-origin: bottom; }
+.est-pl b { font-family: var(--display); font-size: 30px; color: #0B0812; }
+.est-pl em { font-style: normal; color: var(--muted); font-size: 14px; }
+@keyframes podUp { from { transform: scaleY(0); } }
+.est-moral { max-width: 640px; margin: 0 auto 18px; color: #D6DEE8; }
+
 @media (max-width: 1400px) {
   .gauge-marker span { display: none; }
 }
@@ -549,3 +608,4 @@ body.finished .end-clock { animation: shake .6s 3; }
 @keyframes skullIn { 0% { opacity: 0; transform: translateY(26px) scale(.5); filter: blur(6px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes skullFloat { 50% { transform: translateY(-6px); } }
 .skull-ring { fill: none; stroke: #CFEFFF; stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: splash 2.4s ease-out forwards; }
+.est-err:empty { display: none; }

@@ -113,7 +113,7 @@ const Sound = (() => {
     if (!ctx || drone) return;
     const t = ctx.currentTime;
     const gain = ctx.createGain(); gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.5, t + 6);
+    gain.gain.exponentialRampToValueAtTime(0.28, t + 6);
     const src = ctx.createBufferSource(); src.buffer = brownNoise(12); src.loop = true;
     // vent : bande de fréquences qui se déplace lentement (rafales)
     const wind = ctx.createBiquadFilter(); wind.type = 'bandpass'; wind.frequency.value = 420; wind.Q.value = 0.9;
@@ -130,9 +130,54 @@ const Sound = (() => {
     const pad = ctx.createGain(); pad.gain.value = 0.035;
     const oscs = [110, 164.8].map((f) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(pad); o.start(); return o; });
     pad.connect(gain);
+    // numérique : bourdonnement très discret de serveurs (ventilateurs + secteur)
+    const fan = ctx.createBiquadFilter(); fan.type = 'bandpass'; fan.frequency.value = 2600; fan.Q.value = 3;
+    const fanGain = ctx.createGain(); fanGain.gain.value = 0.05;
+    src.connect(fan).connect(fanGain).connect(gain);
+    const hum = ctx.createOscillator(); hum.type = 'sine'; hum.frequency.value = 100;
+    const humGain = ctx.createGain(); humGain.gain.value = 0.02;
+    hum.connect(humGain).connect(gain); hum.start(); oscs.push(hum);
     src.start();
     out(gain, 0.35);
-    drone = { gain, src, wind, gust, gust2, swellL, oscs };
+    drone = { gain, src, wind, gust, gust2, swellL, oscs, timers: [] };
+    scheduleSad(); scheduleData();
+  }
+  /* Notes de piano lentes et tristes (la mineur), comme un regret */
+  const SAD = [[220, 196], [261.6, 246.9, 220], [329.6, 293.7], [196, 174.6], [293.7, 261.6, 246.9]];
+  function pianoNote(f, t, vol) {
+    [[1, 1], [2, 0.35], [3, 0.12]].forEach(([h, a]) => {
+      const o = ctx.createOscillator(); o.type = h === 1 ? 'triangle' : 'sine'; o.frequency.value = f * h;
+      const g = ctx.createGain(); env(g, t, 0.01, vol * a, 4.5 / h);
+      o.connect(g); out(g, 1.1); o.start(t); o.stop(t + 5);
+    });
+  }
+  function scheduleSad() {
+    if (!drone) return;
+    const id = setTimeout(() => {
+      if (!drone) return;
+      const phrase = SAD[Math.floor(Math.random() * SAD.length)];
+      const t = ctx.currentTime + 0.05;
+      phrase.forEach((f, i) => pianoNote(f, t + i * (0.9 + Math.random() * 0.4), 0.05 - i * 0.008));
+      scheduleSad();
+    }, 7000 + Math.random() * 6000);
+    drone.timers.push(id);
+  }
+  /* Petits signaux de données, comme des paquets qui circulent */
+  function scheduleData() {
+    if (!drone) return;
+    const id = setTimeout(() => {
+      if (!drone) return;
+      const t = ctx.currentTime + 0.05, n = 3 + Math.floor(Math.random() * 5);
+      const base = 1800 + Math.random() * 1400;
+      for (let i = 0; i < n; i++) {
+        const o = ctx.createOscillator(); o.type = 'sine';
+        o.frequency.value = base * (Math.random() < 0.5 ? 1 : 1.5);
+        const g = ctx.createGain(); env(g, t + i * 0.07, 0.003, 0.012, 0.04);
+        o.connect(g); out(g, 0.4); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.08);
+      }
+      scheduleData();
+    }, 3500 + Math.random() * 5000);
+    drone.timers.push(id);
   }
   function setTension(p) {               // p : 0 → 1 au fil des 10 minutes
     if (!drone) return;
@@ -144,6 +189,7 @@ const Sound = (() => {
   function stopDrone(fade = 3) {
     if (!drone) return;
     const t = ctx.currentTime, d = drone;
+    d.timers.forEach(clearTimeout);
     d.gain.gain.setTargetAtTime(0.0001, t, fade / 4);
     setTimeout(() => {
       d.src.stop(); d.oscs.forEach((o) => o.stop());

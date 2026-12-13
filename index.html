@@ -73,6 +73,7 @@
         <a href="#toxique" data-section="toxique">Toxique</a>
         <a href="#jeu" data-section="jeu">Jeu</a>
         <a href="#scroll" data-section="scroll">Scroll</a>
+        <a href="#defi" data-section="defi">Défi</a>
         <a href="#banquise" data-section="banquise">Banquise</a>
         <a href="#arbre" data-section="arbre">Arbre</a>
         <a href="#fin" data-section="fin">Fin</a>
@@ -344,6 +345,42 @@
       </div>
     </section>
 
+    <!-- ========== SCÈNE : Le juste chiffre (jeu à 4 joueurs max) ========== -->
+    <section id="defi" class="section wrap" data-color="#FF7AB6">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow pink">Défi · 1 à 4 joueurs</p>
+          <h2>Le juste chiffre</h2>
+          <p class="sub">4 questions. Chaque joueur (ou équipe) propose un nombre : le plus proche de la réalité gagne la manche.</p>
+        </div>
+        <span class="arrival" data-arrival="defi"></span>
+      </div>
+      <div id="est" class="est">
+        <div id="estSetup" class="est-setup">
+          <p class="est-label">Nombre de joueurs</p>
+          <div class="est-count" id="estCount">
+            <button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4" class="on">4</button>
+          </div>
+          <div id="estNames" class="est-names"></div>
+          <button type="button" id="estStart" class="btn-show est-go">Lancer le défi</button>
+        </div>
+        <div id="estPlay" class="est-play" hidden>
+          <div class="est-top"><span id="estRound" class="est-round"></span><div id="estScores" class="est-scores"></div></div>
+          <h3 id="estQ" class="est-q"></h3>
+          <p id="estHint" class="est-hint"></p>
+          <div id="estInputs" class="est-inputs"></div>
+          <p id="estErr" class="calc-error est-err"></p>
+          <div id="estLine" class="est-line" hidden><div class="est-axis"></div></div>
+          <p id="estAnswer" class="est-answer"></p>
+          <div class="est-actions">
+            <button type="button" id="estReveal" class="btn-show">Révéler la réponse</button>
+            <button type="button" id="estNext" class="btn-show" hidden>Question suivante</button>
+          </div>
+        </div>
+        <div id="estEnd" class="est-end" hidden></div>
+      </div>
+    </section>
+
     <!-- ========== SCÈNE 5 : banquise ========== -->
     <section id="banquise" class="section" data-color="#CFEFFF">
       <div class="wrap">
@@ -456,5 +493,6 @@
   <script src="js/main.js"></script>
   <script src="js/game.js"></script>
   <script src="js/tree.js"></script>
+  <script src="js/estimate.js"></script>
 </body>
 </html>

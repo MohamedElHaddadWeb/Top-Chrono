@@ -8,6 +8,7 @@ Site de présentation : **ce qui se passe dans le monde en 10 minutes** (climat,
 - `js/main.js` : le chrono, les compteurs, le globe, le duel Ghana / Islande, le calculateur, la banquise
 - `js/game.js` : le jeu des différences
 - `js/tree.js` : le vieux cèdre qui se dégrade
+- `js/estimate.js` : le jeu « Le juste chiffre » (1 à 4 joueurs)
 - `img/globe.svg` : le globe (Afrique, Europe, Asie)
 
 ## Ajouter la présentation Canva
