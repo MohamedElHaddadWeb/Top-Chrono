@@ -60,8 +60,8 @@ $('enterBtn').addEventListener('click', (e) => {
   if (right) Sound.swell();
   setTimeout(() => {
     $('gate').classList.add('out');
-    if (right) openCanvaMode();
-    else { $('hero').classList.add('play'); runTypewriter(); }
+    if (right) { $('startBtn').textContent = 'Passer au Canva'; $('startBtn').dataset.mode = 'canva'; }
+    $('hero').classList.add('play'); runTypewriter();
   }, 700);
   setTimeout(() => $('gate').remove(), 2400);
 }, { once: true });
@@ -69,6 +69,7 @@ $('enterBtn').addEventListener('click', (e) => {
 /* ---------- Entrée par la droite : seulement le Canva, puis compte à rebours ---------- */
 function openCanvaMode() {
   $('hero').hidden = true;
+  $('hero').classList.remove('leaving');
   document.body.classList.add('canva-mode');
   window.scrollTo({ top: 0 });
 }
@@ -236,7 +237,15 @@ function reset() {
   location.reload();
 }
 
-$('startBtn').addEventListener('click', start);
+$('startBtn').addEventListener('click', (e) => {
+  if ($('startBtn').dataset.mode !== 'canva') { start(e); return; }
+  // entrée par la droite : le globe s'efface, puis le Canva apparaît seul
+  if ($('startBtn').disabled) return;
+  $('startBtn').disabled = true;
+  Sound.swell();
+  $('hero').classList.add('leaving');
+  setTimeout(openCanvaMode, 800);
+});
 $('pauseBtn').addEventListener('click', togglePause);
 $('backBtn').addEventListener('click', () => skip(-10000));
 $('fwdBtn').addEventListener('click', () => skip(10000));
