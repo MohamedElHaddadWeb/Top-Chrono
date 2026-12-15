@@ -2,7 +2,20 @@
 const Sound = (() => {
   let ctx = null, master = null, reverb = null, drone = null;
   let muted = localStorage.getItem('tc-muted') === '1';
-  const VOLUME = 1.6;   // volume général (le compresseur évite la saturation)
+  const VOLUME = 1.2;   // volume général (le compresseur évite la saturation)
+
+  /* Variations de session : à chaque visite, l'ambiance change un peu (tonalité, vent, rythme) */
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const vary = (x, pct) => x * (1 + (Math.random() * 2 - 1) * pct);
+  const V = {
+    key: Math.pow(2, pick([-2, -1, 0, 0, 1, 2, 3]) / 12),   // transposition du piano et de la nappe
+    wind: vary(1, 0.06),                                   // couleur du vent
+    gust: vary(1, 0.25),                                   // vitesse des rafales
+    sea: vary(1, 0.25),                                    // rythme de la houle
+    pad: pick([[1, 1.5], [1, 1.2], [1, 1.335], [1, 1.5, 2]]), // accord de la nappe
+    sadEvery: vary(1, 0.2),                                // fréquence des phrases de piano
+    data: vary(1, 0.15)                                    // hauteur des signaux numériques
+  };
 
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -116,19 +129,19 @@ const Sound = (() => {
     gain.gain.exponentialRampToValueAtTime(0.28, t + 6);
     const src = ctx.createBufferSource(); src.buffer = brownNoise(12); src.loop = true;
     // vent : bande de fréquences qui se déplace lentement (rafales)
-    const wind = ctx.createBiquadFilter(); wind.type = 'bandpass'; wind.frequency.value = 380; wind.Q.value = 0.9;
+    const wind = ctx.createBiquadFilter(); wind.type = 'bandpass'; wind.frequency.value = 361 * V.wind; wind.Q.value = 0.9;
     const windGain = ctx.createGain(); windGain.gain.value = 0.55;
-    const gust = lfo(0.06, 220, wind.frequency);
-    const gust2 = lfo(0.11, 0.25, windGain.gain);
+    const gust = lfo(0.06 * V.gust, 209, wind.frequency);
+    const gust2 = lfo(0.11 * V.gust, 0.25, windGain.gain);
     src.connect(wind).connect(windGain).connect(gain);
     // houle : grave, monte et descend comme des vagues
-    const sea = ctx.createBiquadFilter(); sea.type = 'lowpass'; sea.frequency.value = 230;
+    const sea = ctx.createBiquadFilter(); sea.type = 'lowpass'; sea.frequency.value = 218 * V.wind;
     const seaGain = ctx.createGain(); seaGain.gain.value = 0.5;
-    const swellL = lfo(0.09, 0.35, seaGain.gain);
+    const swellL = lfo(0.09 * V.sea, 0.35, seaGain.gain);
     src.connect(sea).connect(seaGain).connect(gain);
     // nappe très douce (deux notes graves)
-    const pad = ctx.createGain(); pad.gain.value = 0.035;
-    const oscs = [103.8, 155.6].map((f) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(pad); o.start(); return o; });
+    const pad = ctx.createGain(); pad.gain.value = 0.07 / V.pad.length;
+    const oscs = V.pad.map((r) => 98.6 * V.key * r).map((f) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(pad); o.start(); return o; });
     pad.connect(gain);
     // numérique : bourdonnement très discret de serveurs (ventilateurs + secteur)
     const fan = ctx.createBiquadFilter(); fan.type = 'bandpass'; fan.frequency.value = 2600; fan.Q.value = 3;
@@ -157,9 +170,9 @@ const Sound = (() => {
       if (!drone) return;
       const phrase = SAD[Math.floor(Math.random() * SAD.length)];
       const t = ctx.currentTime + 0.05;
-      phrase.forEach((f, i) => pianoNote(f, t + i * (0.9 + Math.random() * 0.4), 0.06 - i * 0.009));
+      phrase.forEach((f, i) => pianoNote(f * V.key, t + i * (0.9 + Math.random() * 0.4), 0.06 - i * 0.009));
       scheduleSad();
-    }, 7000 + Math.random() * 6000);
+    }, (7000 + Math.random() * 6000) * V.sadEvery);
     drone.timers.push(id);
   }
   /* Petits signaux de données, comme des paquets qui circulent */
@@ -168,7 +181,7 @@ const Sound = (() => {
     const id = setTimeout(() => {
       if (!drone) return;
       const t = ctx.currentTime + 0.05, n = 3 + Math.floor(Math.random() * 5);
-      const base = 1800 + Math.random() * 1400;
+      const base = (1800 + Math.random() * 1400) * V.data;
       for (let i = 0; i < n; i++) {
         const o = ctx.createOscillator(); o.type = 'sine';
         o.frequency.value = base * (Math.random() < 0.5 ? 1 : 1.5);
@@ -207,9 +220,9 @@ const Sound = (() => {
   function setTension(p) {               // p : 0 → 1 au fil des 10 minutes
     if (!drone) return;
     const t = ctx.currentTime;
-    drone.wind.frequency.setTargetAtTime(380 + p * 480, t, 1);
-    drone.gust.g.gain.setTargetAtTime(220 + p * 360, t, 1);
-    drone.gust.o.frequency.setTargetAtTime(0.06 + p * 0.12, t, 1);
+    drone.wind.frequency.setTargetAtTime((361 + p * 456) * V.wind, t, 1);
+    drone.gust.g.gain.setTargetAtTime(209 + p * 342, t, 1);
+    drone.gust.o.frequency.setTargetAtTime((0.06 + p * 0.12) * V.gust, t, 1);
   }
   function stopDrone(fade = 3) {
     if (!drone) return;

@@ -933,3 +933,21 @@ body.canva-mode .canva-go-wrap { display: block; }
 .cd.ready .cd-rings .kp { stroke: var(--text); }
 .cd-label { position: relative; margin: 0; font-size: 15px; letter-spacing: .3em; text-transform: uppercase; color: #FFB4A0; opacity: .8; }
 .cd.ready .cd-label { opacity: 0; transition: opacity .4s; }
+
+/* ---------- Couleur autour du Canva ---------- */
+@property --ca { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.canva-box {
+  border: 2px solid transparent;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box,
+              conic-gradient(from var(--ca), #7CC4FA, #B69CFF, #FF7AB6, #FF8A3D, #FFC14D, #4FD1C5, #7CC4FA) border-box;
+  box-shadow: -40px -20px 90px -30px rgba(124, 196, 250, .45), 40px 20px 90px -30px rgba(255, 138, 61, .35), 0 30px 80px -40px rgba(182, 156, 255, .5);
+  animation: canvaHue 14s linear infinite;
+}
+@keyframes canvaHue { to { --ca: 360deg; } }
+#canva { position: relative; }
+#canva::before { content: ""; position: absolute; inset: 40px 0 0; pointer-events: none; z-index: -1;
+  background: radial-gradient(ellipse 40% 50% at 15% 40%, rgba(124, 196, 250, .12), transparent 70%),
+              radial-gradient(ellipse 35% 45% at 85% 55%, rgba(255, 138, 61, .10), transparent 70%),
+              radial-gradient(ellipse 40% 40% at 50% 95%, rgba(182, 156, 255, .12), transparent 70%); }
+body.canva-mode #canva::before { inset: 0; animation: canvaBlobs 12s ease-in-out infinite alternate; }
+@keyframes canvaBlobs { to { transform: scale(1.08) translateY(-10px); filter: hue-rotate(25deg); } }
