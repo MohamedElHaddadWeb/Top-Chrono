@@ -49,18 +49,55 @@ function runTypewriter() {
 }
 
 /* ---------- Écran d'entrée : le clic débloque le son (obligatoire dans les navigateurs) ---------- */
-$('enterBtn').addEventListener('click', () => {
+// Le bouton est fendu en deux : moitié gauche = parcours normal, moitié droite = directement le Canva
+$('enterBtn').addEventListener('click', (e) => {
+  const r = $('enterBtn').getBoundingClientRect();
+  const right = e.detail > 0 && e.clientX > r.left + r.width * 0.515;
   Sound.init();
   Sound.crack();
   Sound.voidSuck();
-  $('enterBtn').classList.add('broken');
+  $('enterBtn').classList.add(right ? 'broken-right' : 'broken');
+  if (right) Sound.swell();
   setTimeout(() => {
     $('gate').classList.add('out');
-    $('hero').classList.add('play');
-    runTypewriter();
+    if (right) openCanvaMode();
+    else { $('hero').classList.add('play'); runTypewriter(); }
   }, 700);
   setTimeout(() => $('gate').remove(), 2400);
 }, { once: true });
+
+/* ---------- Entrée par la droite : seulement le Canva, puis compte à rebours ---------- */
+function openCanvaMode() {
+  $('hero').hidden = true;
+  document.body.classList.add('canva-mode');
+  window.scrollTo({ top: 0 });
+}
+$('canvaGo').addEventListener('click', () => {
+  if (timer.started || $('canvaGo').disabled) return;
+  $('canvaGo').disabled = true;
+  const cd = $('cd'), num = $('cdNum');
+  let h = '';
+  for (let i = 0; i < 26; i++) {
+    const sz = (2 + Math.random() * 3).toFixed(1);
+    h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-delay:${(-Math.random() * 6).toFixed(1)}s"></i>`;
+  }
+  $('cdDust').innerHTML = h;
+  cd.hidden = false; void cd.offsetWidth; cd.classList.add('in');
+  Sound.riser(5.2);
+  [5, 4, 3, 2, 1, 0].forEach((n, k) => setTimeout(() => {
+    num.textContent = n;
+    num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+    $('cdProg').style.strokeDashoffset = (100 - k * 20).toString();
+    cd.style.setProperty('--hot', (k / 5).toFixed(2));
+    Sound.countBeat(n);
+  }, 300 + k * 1000));
+  setTimeout(() => { cd.classList.add('ready'); }, 5900);          // le 0 laisse place à 10:00
+  setTimeout(() => {
+    start($('cdClock'));
+    cd.classList.add('out');
+    setTimeout(() => { cd.hidden = true; }, 1200);
+  }, 7000);
+});
 function updateSoundBtn() {
   $('soundBtn').classList.toggle('muted', Sound.isMuted());
   $('soundBtn').setAttribute('aria-label', Sound.isMuted() ? 'Activer le son' : 'Couper le son');
@@ -69,9 +106,9 @@ $('soundBtn').addEventListener('click', () => { Sound.init(); Sound.toggle(); up
 updateSoundBtn();
 
 /* ---------- Démarrage : le grand chrono rétrécit vers la barre du haut ---------- */
-function start() {
+function start(fromEl) {
   if (timer.started) return;
-  const big = $('bigClock');
+  const big = fromEl instanceof Element ? fromEl : $('bigClock');
   const from = big.getBoundingClientRect();
 
   // Clone fixe du grand chrono, qu'on fait voler vers la barre
@@ -108,7 +145,7 @@ function start() {
 
   setTimeout(() => {
     $('hero').hidden = true;
-    document.body.classList.remove('locked');
+    document.body.classList.remove('locked', 'canva-mode');
     window.scrollTo({ top: 0 });
     setupObservers();
     placeGauge();
@@ -1318,3 +1355,16 @@ document.querySelectorAll('.word[data-go]').forEach((w) => w.addEventListener('c
   $('restartBtn').addEventListener('click', reset);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !qa.hidden) close(); });
 })();
+
+/* ---------- Sons discrets sur tout ce qui est cliquable ---------- */
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('button, a, .pin, .flip, [role="button"]');
+  if (!el || el.id === 'enterBtn' || el.disabled) return;
+  Sound.ui();
+}, true);
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest('.nav a, .controls button, .btn-q, .canva-go, .word, .prism-tabs button');
+  if (!el || el.contains(e.relatedTarget)) return;
+  Sound.ui('soft');
+});

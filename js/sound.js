@@ -116,23 +116,23 @@ const Sound = (() => {
     gain.gain.exponentialRampToValueAtTime(0.28, t + 6);
     const src = ctx.createBufferSource(); src.buffer = brownNoise(12); src.loop = true;
     // vent : bande de fréquences qui se déplace lentement (rafales)
-    const wind = ctx.createBiquadFilter(); wind.type = 'bandpass'; wind.frequency.value = 420; wind.Q.value = 0.9;
+    const wind = ctx.createBiquadFilter(); wind.type = 'bandpass'; wind.frequency.value = 380; wind.Q.value = 0.9;
     const windGain = ctx.createGain(); windGain.gain.value = 0.55;
-    const gust = lfo(0.06, 240, wind.frequency);
+    const gust = lfo(0.06, 220, wind.frequency);
     const gust2 = lfo(0.11, 0.25, windGain.gain);
     src.connect(wind).connect(windGain).connect(gain);
     // houle : grave, monte et descend comme des vagues
-    const sea = ctx.createBiquadFilter(); sea.type = 'lowpass'; sea.frequency.value = 260;
+    const sea = ctx.createBiquadFilter(); sea.type = 'lowpass'; sea.frequency.value = 230;
     const seaGain = ctx.createGain(); seaGain.gain.value = 0.5;
     const swellL = lfo(0.09, 0.35, seaGain.gain);
     src.connect(sea).connect(seaGain).connect(gain);
     // nappe très douce (deux notes graves)
     const pad = ctx.createGain(); pad.gain.value = 0.035;
-    const oscs = [110, 164.8].map((f) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(pad); o.start(); return o; });
+    const oscs = [103.8, 155.6].map((f) => { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(pad); o.start(); return o; });
     pad.connect(gain);
     // numérique : bourdonnement très discret de serveurs (ventilateurs + secteur)
     const fan = ctx.createBiquadFilter(); fan.type = 'bandpass'; fan.frequency.value = 2600; fan.Q.value = 3;
-    const fanGain = ctx.createGain(); fanGain.gain.value = 0.05;
+    const fanGain = ctx.createGain(); fanGain.gain.value = 0.065;
     src.connect(fan).connect(fanGain).connect(gain);
     const hum = ctx.createOscillator(); hum.type = 'sine'; hum.frequency.value = 100;
     const humGain = ctx.createGain(); humGain.gain.value = 0.02;
@@ -140,7 +140,7 @@ const Sound = (() => {
     src.start();
     out(gain, 0.35);
     drone = { gain, src, wind, gust, gust2, swellL, oscs, timers: [] };
-    scheduleSad(); scheduleData();
+    scheduleSad(); scheduleData(); scheduleNature();
   }
   /* Notes de piano lentes et tristes (la mineur), comme un regret */
   const SAD = [[220, 196], [261.6, 246.9, 220], [329.6, 293.7], [196, 174.6], [293.7, 261.6, 246.9]];
@@ -157,7 +157,7 @@ const Sound = (() => {
       if (!drone) return;
       const phrase = SAD[Math.floor(Math.random() * SAD.length)];
       const t = ctx.currentTime + 0.05;
-      phrase.forEach((f, i) => pianoNote(f, t + i * (0.9 + Math.random() * 0.4), 0.05 - i * 0.008));
+      phrase.forEach((f, i) => pianoNote(f, t + i * (0.9 + Math.random() * 0.4), 0.06 - i * 0.009));
       scheduleSad();
     }, 7000 + Math.random() * 6000);
     drone.timers.push(id);
@@ -172,18 +172,43 @@ const Sound = (() => {
       for (let i = 0; i < n; i++) {
         const o = ctx.createOscillator(); o.type = 'sine';
         o.frequency.value = base * (Math.random() < 0.5 ? 1 : 1.5);
-        const g = ctx.createGain(); env(g, t + i * 0.07, 0.003, 0.012, 0.04);
+        const g = ctx.createGain(); env(g, t + i * 0.07, 0.003, 0.016, 0.04);
         o.connect(g); out(g, 0.4); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.08);
       }
       scheduleData();
     }, 3500 + Math.random() * 5000);
     drone.timers.push(id);
   }
+  /* Petits bruits naturels : gouttes, brindilles, très espacés */
+  function scheduleNature() {
+    if (!drone) return;
+    const id = setTimeout(() => {
+      if (!drone) return;
+      const t = ctx.currentTime + 0.05, n = 1 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const tt = t + i * (0.18 + Math.random() * 0.3);
+        if (Math.random() < 0.6) {           // goutte : note courte qui glisse vers le haut
+          const o = ctx.createOscillator(); o.type = 'sine';
+          const f = 900 + Math.random() * 900;
+          o.frequency.setValueAtTime(f, tt); o.frequency.exponentialRampToValueAtTime(f * 1.6, tt + 0.06);
+          const g = ctx.createGain(); env(g, tt, 0.002, 0.03, 0.09);
+          o.connect(g); out(g, 0.8); o.start(tt); o.stop(tt + 0.15);
+        } else {                              // brindille : petit craquement sec
+          const b = ctx.createBufferSource(); b.buffer = noiseBuffer(0.08);
+          const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2500 + Math.random() * 2000; bp.Q.value = 4;
+          const g = ctx.createGain(); env(g, tt, 0.001, 0.05, 0.03);
+          b.connect(bp).connect(g); out(g, 0.6); b.start(tt); b.stop(tt + 0.08);
+        }
+      }
+      scheduleNature();
+    }, 5000 + Math.random() * 7000);
+    drone.timers.push(id);
+  }
   function setTension(p) {               // p : 0 → 1 au fil des 10 minutes
     if (!drone) return;
     const t = ctx.currentTime;
-    drone.wind.frequency.setTargetAtTime(420 + p * 500, t, 1);
-    drone.gust.g.gain.setTargetAtTime(240 + p * 380, t, 1);
+    drone.wind.frequency.setTargetAtTime(380 + p * 480, t, 1);
+    drone.gust.g.gain.setTargetAtTime(220 + p * 360, t, 1);
     drone.gust.o.frequency.setTargetAtTime(0.06 + p * 0.12, t, 1);
   }
   function stopDrone(fade = 3) {
@@ -334,6 +359,56 @@ const Sound = (() => {
     });
   }
 
+  /* Clic d'interface : petit « tic » feutré, très discret */
+  let lastUi = 0;
+  function ui(kind = 'click') {
+    if (!ok()) return;
+    const t = ctx.currentTime;
+    if (t - lastUi < 0.05) return;
+    lastUi = t;
+    const o = ctx.createOscillator(); o.type = 'sine';
+    const f = kind === 'soft' ? 1500 : 880;
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 0.05);
+    const g = ctx.createGain(); env(g, t, 0.002, kind === 'soft' ? 0.012 : 0.05, 0.06);
+    o.connect(g); out(g, 0.25); o.start(t); o.stop(t + 0.1);
+  }
+
+  /* Compte à rebours : un battement par seconde, de plus en plus aigu */
+  const CB = { 5: 220, 4: 246.9, 3: 293.7, 2: 329.6, 1: 392, 0: 440 };
+  function countBeat(n) {
+    if (!ok()) return;
+    const t = ctx.currentTime;
+    const k = ctx.createOscillator(); k.type = 'sine';                 // grosse caisse douce
+    k.frequency.setValueAtTime(120, t); k.frequency.exponentialRampToValueAtTime(45, t + 0.25);
+    const kg = ctx.createGain(); env(kg, t, 0.004, n === 0 ? 0.9 : 0.55, 0.35);
+    k.connect(kg); out(kg, 0.3); k.start(t); k.stop(t + 0.5);
+    const f = CB[n] || 440;
+    [1, 1.5, 2].forEach((h, i) => {                                    // note claire en quinte
+      const o = ctx.createOscillator(); o.type = i ? 'sine' : 'triangle'; o.frequency.value = f * h;
+      const g = ctx.createGain(); env(g, t + 0.01, 0.01, (n === 0 ? 0.16 : 0.1) / (i + 1), n === 0 ? 2.2 : 0.9);
+      o.connect(g); out(g, 0.8); o.start(t); o.stop(t + 2.5);
+    });
+  }
+  /* Montée pendant le compte à rebours : souffle + nappe qui grimpe */
+  function riser(sec = 5) {
+    if (!ok()) return;
+    const t = ctx.currentTime;
+    const n = ctx.createBufferSource(); n.buffer = noiseBuffer(sec + 0.5);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(250, t); bp.frequency.exponentialRampToValueAtTime(3500, t + sec);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.18, t + sec); g.gain.exponentialRampToValueAtTime(0.0001, t + sec + 0.4);
+    n.connect(bp).connect(g); out(g, 0.6); n.start(t); n.stop(t + sec + 0.5);
+    [110, 164.8].forEach((f) => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 2, t + sec);
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(1800, t + sec);
+      const og = ctx.createGain(); og.gain.setValueAtTime(0.0001, t);
+      og.gain.exponentialRampToValueAtTime(0.05, t + sec * 0.9); og.gain.exponentialRampToValueAtTime(0.0001, t + sec + 0.3);
+      o.connect(lp).connect(og); out(og, 0.7); o.start(t); o.stop(t + sec + 0.4);
+    });
+  }
+
   function setMuted(m) {
     muted = m;
     localStorage.setItem('tc-muted', m ? '1' : '0');
@@ -341,7 +416,7 @@ const Sound = (() => {
   }
 
   return {
-    init, death, voidSuck, startHit, startDrone, setTension, stopDrone, tick, swell, crack, splash, alarm,
+    init, death, voidSuck, startHit, ui, countBeat, riser, startDrone, setTension, stopDrone, tick, swell, crack, splash, alarm,
     setMuted, isMuted: () => muted, toggle: () => setMuted(!muted)
   };
 })();

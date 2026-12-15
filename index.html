@@ -113,6 +113,7 @@
           <span>Emplacement réservé à la présentation</span>
         </div>
       </div>
+      <div class="canva-go-wrap"><button id="canvaGo" type="button" class="canva-go">Lancer les 10 minutes</button></div>
     </section>
 
     <!-- ========== SCÈNE 3 : compteurs en direct ========== -->
@@ -630,6 +631,22 @@
     </section>
   </main>
 
+
+  <!-- ========== Compte à rebours (entrée par la droite, depuis le Canva) ========== -->
+  <div id="cd" class="cd" hidden aria-live="assertive">
+    <div id="cdDust" class="cd-dust" aria-hidden="true"></div>
+    <div class="cd-stage">
+      <svg class="cd-rings" viewBox="0 0 400 400" aria-hidden="true">
+        <circle class="k1" cx="200" cy="200" r="190"/>
+        <circle class="k2" cx="200" cy="200" r="182"/>
+        <circle class="k3" cx="200" cy="200" r="150"/>
+        <circle id="cdProg" class="kp" cx="200" cy="200" r="166" pathLength="100"/>
+      </svg>
+      <div id="cdNum" class="cd-num">5</div>
+      <div id="cdClock" class="cd-clock">10:00</div>
+    </div>
+    <p class="cd-label">Les 10 minutes commencent</p>
+  </div>
 
   <!-- ========== Fenêtre : des questions ? ========== -->
   <div id="qa" class="qa" hidden>
