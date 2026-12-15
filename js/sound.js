@@ -2,6 +2,8 @@
 const Sound = (() => {
   let ctx = null, master = null, reverb = null, drone = null;
   let muted = localStorage.getItem('tc-muted') === '1';
+  let level = parseFloat(localStorage.getItem('tc-vol') || '1');   // réglage de la jauge, de 0 à 1
+  if (!(level >= 0 && level <= 1)) level = 1;
   const VOLUME = 1.2;   // volume général (le compresseur évite la saturation)
 
   /* Variations de session : à chaque visite, l'ambiance change un peu (tonalité, vent, rythme) */
@@ -28,7 +30,7 @@ const Sound = (() => {
     const makeup = ctx.createGain(); makeup.gain.value = 1.8;   // gain de sortie après compression
     comp.connect(makeup).connect(ctx.destination);
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : VOLUME;
+    master.gain.value = muted ? 0 : VOLUME * level;
     master.connect(comp);
     // Réverbération "grande salle vide" fabriquée avec du bruit qui s'éteint
     reverb = ctx.createConvolver();
@@ -425,10 +427,17 @@ const Sound = (() => {
   function setMuted(m) {
     muted = m;
     localStorage.setItem('tc-muted', m ? '1' : '0');
-    if (master) master.gain.setTargetAtTime(m ? 0 : VOLUME, ctx.currentTime, 0.1);
+    if (master) master.gain.setTargetAtTime(m ? 0 : VOLUME * level, ctx.currentTime, 0.1);
+  }
+
+  function setLevel(v) {
+    level = Math.max(0, Math.min(1, v));
+    localStorage.setItem('tc-vol', level.toFixed(2));
+    if (master && !muted) master.gain.setTargetAtTime(VOLUME * level, ctx.currentTime, 0.05);
   }
 
   return {
+    setLevel, getLevel: () => level,
     init, death, voidSuck, startHit, ui, countBeat, riser, startDrone, setTension, stopDrone, tick, swell, crack, splash, alarm,
     setMuted, isMuted: () => muted, toggle: () => setMuted(!muted)
   };

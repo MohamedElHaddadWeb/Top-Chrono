@@ -29,7 +29,8 @@
   </div>
 
   <!-- Bouton son, toujours visible -->
-  <button id="soundBtn" type="button" class="sound-btn" aria-label="Couper le son" title="Son (touche M)">
+  <div id="volGauge" class="vol-gauge" aria-hidden="true"><div class="vol-track"><div id="volFill" class="vol-fill"></div><div id="volKnob" class="vol-knob"></div></div><span id="volPct" class="vol-pct">100 %</span></div>
+  <button id="soundBtn" type="button" class="sound-btn" aria-label="Couper le son" title="Son (touche M) · glisser vers le haut pour régler le volume">
     <svg class="ico-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
     <svg class="ico-off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
   </button>

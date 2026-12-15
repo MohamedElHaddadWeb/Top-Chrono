@@ -102,7 +102,56 @@ function updateSoundBtn() {
   $('soundBtn').classList.toggle('muted', Sound.isMuted());
   $('soundBtn').setAttribute('aria-label', Sound.isMuted() ? 'Activer le son' : 'Couper le son');
 }
-$('soundBtn').addEventListener('click', () => { Sound.init(); Sound.toggle(); updateSoundBtn(); });
+$('soundBtn').addEventListener('click', (e) => {
+  if (volDragged) { volDragged = false; e.preventDefault(); return; }   // un glissement n'est pas un clic
+  Sound.init(); Sound.toggle(); updateSoundBtn();
+});
+
+/* Volume : appuyer sur le bouton son et glisser vers le haut fait apparaître une jauge */
+let volDragged = false;
+(() => {
+  const btn = $('soundBtn'), gauge = $('volGauge'), track = gauge.querySelector('.vol-track');
+  let drag = null, hideT = null;
+  const show = () => { clearTimeout(hideT); gauge.classList.add('show'); };
+  const hideSoon = (ms = 1400) => { clearTimeout(hideT); hideT = setTimeout(() => gauge.classList.remove('show'), ms); };
+  function paint(v) {
+    $('volFill').style.height = (v * 100) + '%';
+    $('volKnob').style.bottom = `calc(${(v * 100).toFixed(1)}% - 8px)`;
+    $('volPct').textContent = Math.round(v * 100) + ' %';
+  }
+  function setFromY(y) {
+    const r = track.getBoundingClientRect();
+    const v = Math.max(0, Math.min(1, (r.bottom - y) / r.height));
+    Sound.init(); Sound.setLevel(v); paint(v);
+    if (Sound.isMuted() && v > 0) { Sound.toggle(); updateSoundBtn(); }
+  }
+  paint(Sound.getLevel());
+  btn.addEventListener('pointerdown', (e) => {
+    drag = { y: e.clientY, start: Sound.getLevel(), on: false };
+    btn.setPointerCapture(e.pointerId);
+  });
+  btn.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dy = drag.y - e.clientY;
+    if (!drag.on && Math.abs(dy) > 6) { drag.on = true; volDragged = true; show(); }
+    if (drag.on) {
+      const h = track.getBoundingClientRect().height;
+      const v = Math.max(0, Math.min(1, drag.start + dy / h));
+      Sound.init(); Sound.setLevel(v); paint(v);
+      if (Sound.isMuted() && v > 0) { Sound.toggle(); updateSoundBtn(); }
+    }
+  });
+  const end = () => { if (drag && drag.on) hideSoon(); drag = null; };
+  btn.addEventListener('pointerup', end);
+  btn.addEventListener('pointercancel', end);
+  // la jauge elle-même se règle aussi au doigt ou à la souris tant qu'elle est visible
+  let gDrag = false;
+  gauge.addEventListener('pointerdown', (e) => { gDrag = true; gauge.setPointerCapture(e.pointerId); show(); setFromY(e.clientY); });
+  gauge.addEventListener('pointermove', (e) => { if (gDrag) setFromY(e.clientY); });
+  gauge.addEventListener('pointerup', () => { gDrag = false; hideSoon(); });
+  gauge.addEventListener('pointerenter', show);
+  gauge.addEventListener('pointerleave', () => { if (!gDrag) hideSoon(900); });
+})();
 updateSoundBtn();
 
 /* ---------- Démarrage : le grand chrono rétrécit vers la barre du haut ---------- */

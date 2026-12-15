@@ -951,3 +951,13 @@ body.canva-mode .canva-go-wrap { display: block; }
               radial-gradient(ellipse 40% 40% at 50% 95%, rgba(182, 156, 255, .12), transparent 70%); }
 body.canva-mode #canva::before { inset: 0; animation: canvaBlobs 12s ease-in-out infinite alternate; }
 @keyframes canvaBlobs { to { transform: scale(1.08) translateY(-10px); filter: hue-rotate(25deg); } }
+
+/* ---------- Jauge de volume (glisser vers le haut depuis le bouton son) ---------- */
+.sound-btn { touch-action: none; }
+.vol-gauge { position: fixed; right: 18px; bottom: 76px; z-index: 210; width: 48px; padding: 12px 0 10px; border-radius: 24px; border: 1px solid #2A3348; background: rgba(13, 20, 36, .92);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; transform: translateY(12px) scale(.96); pointer-events: none; transition: opacity .25s, transform .25s; touch-action: none; }
+.vol-gauge.show { opacity: 1; transform: none; pointer-events: auto; }
+.vol-track { position: relative; width: 6px; height: 140px; border-radius: 3px; background: #1C2333; cursor: ns-resize; }
+.vol-fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px; background: linear-gradient(0deg, var(--blue), #B69CFF); }
+.vol-knob { position: absolute; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px rgba(124, 196, 250, .7); }
+.vol-pct { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
