@@ -142,10 +142,11 @@
   stageList.innerHTML = LABELS.map((l) => `<li>${l}</li>`).join('');
   const stageLis = [...stageList.children];
 
-  let start = null, lastStage = -1;
+  let start = null, lastStage = -1, pausedAt = null;
   function frame() {
     requestAnimationFrame(frame);
     if (document.body.classList.contains('locked')) return;
+    if (pausedAt !== null) return;   // scène arrêtée
     if (start === null) {
       const r = svg.getBoundingClientRect();
       if (r.top < window.innerHeight * 0.6 && r.bottom > 0) start = performance.now();
@@ -226,5 +227,15 @@
   }
   requestAnimationFrame(frame);
 
-  document.getElementById('replayTree').addEventListener('click', () => { start = performance.now(); lastStage = -1; });
+  const pauseBtn = document.getElementById('pauseTree');
+  function setPause(on) {
+    if (on && pausedAt === null) pausedAt = performance.now();
+    if (!on && pausedAt !== null) { if (start !== null) start += performance.now() - pausedAt; pausedAt = null; }
+    svg.closest('.ice-scene').classList.toggle('paused', on);
+    pauseBtn.textContent = on ? 'Continuer' : 'Arrêter';
+    pauseBtn.classList.toggle('on', on);
+    pauseBtn.setAttribute('aria-pressed', on);
+  }
+  pauseBtn.addEventListener('click', () => setPause(pausedAt === null));
+  document.getElementById('replayTree').addEventListener('click', () => { start = performance.now(); lastStage = -1; setPause(false); });
 })();

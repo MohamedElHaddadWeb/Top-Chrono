@@ -93,7 +93,18 @@
   const svgs = [...wrap.querySelectorAll('svg')];
   svgs.forEach((s, i) => { s.innerHTML = scene(i); });
   const found = new Set();
-  let t0 = null, timerId = null;
+  let t0 = null, timerId = null, started = false;
+  // Les deux images restent noires jusqu'au clic sur « Commencer », qui lance aussi le chrono du jeu
+  function begin() {
+    if (started) return;
+    started = true;
+    wrap.classList.remove('veiled');
+    t0 = performance.now();
+    clearInterval(timerId);
+    timerId = setInterval(() => { document.getElementById('diffTime').textContent = fmtT(performance.now() - t0); }, 250);
+    Sound.swell();
+  }
+  document.getElementById('diffStart').addEventListener('click', begin);
 
   const fmtT = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   function update() {
@@ -121,14 +132,10 @@
     if (!revealed) Sound.swell();
   }
   function onClick(e) {
-    if (found.size === DIFFS.length) return;
+    if (!started || found.size === DIFFS.length) return;
     const svg = e.currentTarget;
     const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    if (!t0) {
-      t0 = performance.now();
-      timerId = setInterval(() => { document.getElementById('diffTime').textContent = fmtT(performance.now() - t0); }, 250);
-    }
     const hit = DIFFS.find((d) => !found.has(d.id) && Math.hypot(d.x - p.x, d.y - p.y) < 26);
     if (hit) {
       found.add(hit.id); mark(hit); update();
@@ -147,6 +154,7 @@
   svgs.forEach((s) => s.addEventListener('click', onClick));
 
   document.getElementById('diffHint').addEventListener('click', () => {
+    if (!started) return;
     const d = DIFFS.find((x) => !found.has(x.id));
     if (!d) return;
     svgs.forEach((s) => {
@@ -158,11 +166,13 @@
     });
   });
   document.getElementById('diffReveal').addEventListener('click', () => {
+    if (!started) begin();
     DIFFS.forEach((d) => { if (!found.has(d.id)) { found.add(d.id); mark(d, 'shown'); } });
     update(); finish(true);
   });
   document.getElementById('diffReset').addEventListener('click', () => {
     found.clear(); clearInterval(timerId); t0 = null;
+    started = false; wrap.classList.add('veiled');
     svgs.forEach((s) => { s.querySelector('.marks').innerHTML = ''; });
     document.getElementById('diffTime').textContent = '0:00';
     say('');

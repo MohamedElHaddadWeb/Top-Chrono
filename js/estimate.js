@@ -22,6 +22,7 @@
       fact: 'Environ <b>44 par seconde</b>, soit près de 440 toutes les 10 secondes.', src: 'NASA',
       seen: 'Vu dans « Le saviez-vous ? : pendant ce temps, dans le ciel… ».', go: () => document.getElementById('ffBolts').closest('.fun-card') }
   ];
+  if (typeof TC !== 'undefined') TC.registerQuiz(Q);   // questions modifiables dans l'espace administration
   // zone acceptée : ± 50 % autour de la réponse. Large en valeur pour un grand nombre (21 000 → 10 500 à 31 500),
   // étroite pour un petit (36 → 18 à 54) : la même marge d'erreur pour chaque question.
   const MARGIN = 0.5;

@@ -4,7 +4,7 @@
 // Exemple : 'https://www.canva.com/design/XXXXXXX/view?embed'
 const CANVA_URL = 'https://www.canva.com/design/DAHdmyNCnvc/91fZ5rJZL6iBGY5onwh3sQ/view';
 
-const DURATION = 10 * 60 * 1000; // 10 minutes
+let DURATION = TC.minutes() * 60 * 1000; // 10 minutes par défaut, réglable dans l'espace administration
 const CO2_PER_HOUR = 36;         // g de CO₂ par heure de vidéo/scroll (AIE, moyenne mondiale)
 
 // Chiffres annuels ramenés à la seconde (voir les sources en bas de page)
@@ -35,10 +35,31 @@ function fmtClock(ms) {
   return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
 }
 
+/* Durée réglable : tous les « 10 » et « 10:00 » du site suivent la durée choisie */
+const minutesText = () => { const m = DURATION / 60000; return m === 1 ? '1 minute' : m + ' minutes'; };
+function paintDuration() {
+  const m = DURATION / 60000, clock = fmtClock(DURATION);
+  document.querySelectorAll('.tc-min').forEach((el) => { el.textContent = m; });
+  document.querySelectorAll('.tc-mins').forEach((el) => { el.textContent = minutesText(); });
+  document.querySelectorAll('.tc-clock').forEach((el) => { el.textContent = clock; });
+  if (!timer.started) {
+    document.title = `${clock} · Top Chrono`;
+    $('clockWords').textContent = `${m} min 0 s restantes`;
+  }
+  const meta = document.querySelector('meta[name="description"]');
+  if (meta) meta.content = `Ce qui se passe dans le monde en ${minutesText()} : climat, pollution, impact invisible du numérique.`;
+}
+TC.on((c) => {
+  if (timer.started) return;   // la durée change au prochain lancement, jamais en plein chrono
+  DURATION = c.minutes * 60000;
+  paintDuration();
+});
+
 /* ---------- Intro : machine à écrire ---------- */
 function runTypewriter() {
   const el = $('typewriter');
-  const text = 'Chaque minute, le monde change.';
+  const text = TC.text('hero.kicker');
+  el.setAttribute('aria-label', text);
   let i = 0;
   const tick = () => {
     el.textContent = text.slice(0, ++i);
@@ -50,7 +71,12 @@ function runTypewriter() {
 
 /* ---------- Écran d'entrée : le clic débloque le son (obligatoire dans les navigateurs) ---------- */
 // Le bouton est fendu en deux : moitié gauche = parcours normal, moitié droite = directement le Canva
+let gateEntered = false;
+window.gateDragged = false;   // un glissement des deux moitiés (geste secret) n'est pas un clic
 $('enterBtn').addEventListener('click', (e) => {
+  if (window.gateDragged) { window.gateDragged = false; return; }
+  if (gateEntered) return;
+  gateEntered = true;
   const r = $('enterBtn').getBoundingClientRect();
   const right = e.detail > 0 && e.clientX > r.left + r.width * 0.515;
   Sound.init();
@@ -64,7 +90,7 @@ $('enterBtn').addEventListener('click', (e) => {
     $('hero').classList.add('play'); runTypewriter();
   }, 700);
   setTimeout(() => $('gate').remove(), 2400);
-}, { once: true });
+});
 
 /* ---------- Entrée par la droite : seulement le Canva, puis compte à rebours ---------- */
 function openCanvaMode() {
@@ -72,10 +98,19 @@ function openCanvaMode() {
   $('hero').classList.remove('leaving');
   document.body.classList.add('canva-mode');
   window.scrollTo({ top: 0 });
+  // Canva retiré dans l'espace administration : on passe directement au compte à rebours
+  if (TC.isOff('canva')) $('canvaGo').click();
 }
 $('canvaGo').addEventListener('click', () => {
   if (timer.started || $('canvaGo').disabled) return;
   $('canvaGo').disabled = true;
+  runCountdown();
+});
+/* Compte à rebours 5 → 0, puis le chrono monte dans la barre (dans les deux entrées) */
+let countdownOn = false;
+function runCountdown() {
+  if (countdownOn || timer.started) return;
+  countdownOn = true;
   const cd = $('cd'), num = $('cdNum');
   let h = '';
   for (let i = 0; i < 26; i++) {
@@ -98,7 +133,7 @@ $('canvaGo').addEventListener('click', () => {
     cd.classList.add('out');
     setTimeout(() => { cd.hidden = true; }, 1200);
   }, 7000);
-});
+}
 function updateSoundBtn() {
   $('soundBtn').classList.toggle('muted', Sound.isMuted());
   $('soundBtn').setAttribute('aria-label', Sound.isMuted() ? 'Activer le son' : 'Couper le son');
@@ -199,6 +234,7 @@ function start(fromEl) {
     window.scrollTo({ top: 0 });
     setupObservers();
     placeGauge();
+    window.dispatchEvent(new Event('tc:start'));
   }, 800);
 }
 
@@ -238,9 +274,10 @@ function reset() {
 }
 
 $('startBtn').addEventListener('click', (e) => {
-  if ($('startBtn').dataset.mode !== 'canva') { start(e); return; }
-  // entrée par la droite : le globe s'efface, puis le Canva apparaît seul
   if ($('startBtn').disabled) return;
+  // entrée par la gauche : compte à rebours, puis le chrono démarre
+  if ($('startBtn').dataset.mode !== 'canva') { $('startBtn').disabled = true; runCountdown(); return; }
+  // entrée par la droite : le globe s'efface, puis le Canva apparaît seul
   $('startBtn').disabled = true;
   Sound.swell();
   $('hero').classList.add('leaving');
@@ -304,9 +341,13 @@ function setupObservers() {
 /* ---------- Canva ----------
    Lien complet « canva.com/design/…/view » → la présentation s'affiche directement dans la page.
    Lien court (canva.link/…) → un bouton ouvre la présentation dans un nouvel onglet. */
-if (CANVA_URL) {
+let canvaMounted = null;
+function mountCanva(url) {
+  if (!url || url === canvaMounted) return;
+  canvaMounted = url;
   const box = $('canvaBox');
-  const m = CANVA_URL.match(/^https:\/\/www\.canva\.com\/design\/([^/]+)\/([^/?#]+)/);
+  if (!box.querySelector('.canva-placeholder')) box.innerHTML = '<div class="canva-placeholder"><strong>Présentation Canva</strong><span></span></div>';
+  const m = url.match(/^https:\/\/www\.canva\.com\/design\/([^/]+)\/([^/?#]+)/);
   if (m) {
     box.innerHTML = '';
     const iframe = document.createElement('iframe');
@@ -319,9 +360,10 @@ if (CANVA_URL) {
   } else {
     box.querySelector('.canva-placeholder span').textContent = 'La présentation s’ouvre dans un nouvel onglet.';
     box.querySelector('.canva-placeholder').insertAdjacentHTML('beforeend',
-      `<a class="btn-canva" href="${CANVA_URL}" target="_blank" rel="noopener">Ouvrir la présentation</a>`);
+      `<a class="btn-canva" href="${url.replace(/"/g, '%22')}" target="_blank" rel="noopener">Ouvrir la présentation</a>`);
   }
 }
+TC.on(() => mountCanva(TC.text('canva.url') || CANVA_URL));
 
 /* ---------- Compteurs en direct ---------- */
 function buildCounters() {
@@ -519,6 +561,23 @@ function addPeople(k) {
 $('addPerson').addEventListener('click', () => addPeople(1));
 $('addFive').addEventListener('click', () => addPeople(5));
 $('clearPeople').addEventListener('click', () => { people = []; hideResults(); showErrors([]); renderPeople(); });
+/* Classes enregistrées dans l'espace administration : un choix remplit la liste, tout reste modifiable */
+function renderClassPick() {
+  const sel = $('classPick'), list = TC.content.classes || [];
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Sans classe</option>' + list.map((c) =>
+    `<option value="${esc(String(c.id))}">${esc(String(c.name || 'Classe sans nom'))} · ${(c.people || []).length} pers.</option>`).join('');
+  sel.value = list.some((c) => c.id === cur) ? cur : '';
+  $('classPickWrap').hidden = list.length === 0;
+}
+$('classPick').addEventListener('change', () => {
+  const c = (TC.content.classes || []).find((x) => x.id === $('classPick').value);
+  people = c && c.people.length
+    ? c.people.map((p) => ({ id: nextId++, name: p.name || '', hours: p.hours === '' || p.hours == null ? '' : String(p.hours).replace('.', ',') }))
+    : [{ id: nextId++, name: '', hours: '' }];
+  hideResults(); showErrors([]); renderPeople();
+});
+TC.on(renderClassPick);
 document.querySelectorAll('[data-period]').forEach((b) => b.addEventListener('click', () => {
   period = b.dataset.period;
   document.querySelectorAll('[data-period]').forEach((x) => x.classList.toggle('active', x === b));
@@ -661,8 +720,10 @@ function dropChip(x, y) {
   setTimeout(() => chip.remove(), 3200);
 }
 
+let icePausedAt = null;   // bouton « Arrêter / Continuer »
 function updateIce() {
   if (document.body.classList.contains('locked')) return; // page pas encore ouverte
+  if (icePausedAt !== null) return;
   if (iceStart === null) {
     const rect = document.querySelector('.ice-scene').getBoundingClientRect();
     if (rect.top < window.innerHeight * 0.6 && rect.bottom > 0) iceStart = performance.now();
@@ -850,6 +911,20 @@ function showSkull(x, y) {
 function replayIce() {
   buildIce();
   iceStart = performance.now();
+  setIcePause(false);
+}
+function setIcePause(on) {
+  if (on && icePausedAt === null) icePausedAt = performance.now();
+  if (!on && icePausedAt !== null) {
+    if (iceStart !== null) iceStart += performance.now() - icePausedAt;
+    if (typeof bear === 'object' && bear) bear.last = performance.now();
+    icePausedAt = null;
+  }
+  document.querySelector('#banquise .ice-scene').classList.toggle('paused', on);
+  const b = $('pauseIce');
+  b.textContent = on ? 'Continuer' : 'Arrêter';
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', on);
 }
 
 /* ---------- Jauge verticale ---------- */
@@ -868,8 +943,8 @@ function updateGauge(p, clock) {
 
 function updateBar(e) {
   const rem = DURATION - e;
-  const color = rem > 5 * 60000 ? '#7CC4FA' : rem > 2 * 60000 ? '#FF8A3D' : '#FF5A5A';
-  const minutesGone = Math.floor(e / 60000);
+  const color = rem > DURATION / 2 ? '#7CC4FA' : rem > DURATION / 5 ? '#FF8A3D' : '#FF5A5A';
+  const minutesGone = Math.floor(e / DURATION * 10);   // 10 segments = 10 dixièmes du temps
   [...$('collapseBar').children].forEach((seg, i) => {
     // le segment du haut tombe en premier
     seg.classList.toggle('fallen', 9 - i < minutesGone);
@@ -913,10 +988,10 @@ function loop() {
     timer.running = false;
     timer.acc = DURATION;
     $('pauseBtn').disabled = true;
-    $('endTitle').textContent = 'Pendant ces 10 minutes, dans le monde :';
+    $('endTitle').textContent = `Pendant ces ${minutesText()}, dans le monde :`;
     document.body.classList.add('finished');
     Sound.alarm();
-    $('fin').scrollIntoView({ behavior: 'smooth' });
+    if (!TC.isOff('fin')) $('fin').scrollIntoView({ behavior: 'smooth' });
   }
   requestAnimationFrame(loop);
 }
@@ -925,6 +1000,7 @@ buildCounters();
 buildIce();
 buildGauge();
 $('replayIce').addEventListener('click', replayIce);
+$('pauseIce').addEventListener('click', () => setIcePause(icePausedAt === null));
 renderPeople();
 requestAnimationFrame(loop);
 

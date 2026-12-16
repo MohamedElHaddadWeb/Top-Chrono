@@ -1,0 +1,30 @@
+# Garde la base Supabase éveillée : un projet gratuit se met en pause après 7 jours sans activité.
+# Ce workflow interroge la base tous les 3 jours, puis réactive le workflow lui-même
+# (GitHub coupe les tâches planifiées d'un dépôt inactif depuis 60 jours).
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lire la table site_content
+        run: |
+          code=$(curl -s -o /tmp/out.json -w '%{http_code}' \
+            "https://cqvlthioxytgdajgcihk.supabase.co/rest/v1/site_content?id=eq.1&select=updated_at" \
+            -H "apikey: sb_publishable_0qCdg1qM6U0H-VhyTJG0Sw_FlbLxDLO")
+          echo "HTTP $code"; cat /tmp/out.json; echo
+          test "$code" = "200"
+      - name: Garder ce workflow actif
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable" || true
