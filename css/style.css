@@ -686,8 +686,9 @@ body.finished .end-clock { animation: shake .6s 3; }
 /* ---------- Conclusion : section à part + quatre mots ---------- */
 .concl-sec .concl { margin-bottom: 0; }
 .concl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-.words { margin-top: 90px; padding-top: 70px; border-top: 1px solid var(--line); text-align: center; }
-.words-title { margin: 0 0 34px; font-family: var(--display); font-size: clamp(24px, 3vw, 36px); }
+.words { text-align: center; }
+.words > .concl { margin-bottom: 90px; }
+.words-title { margin: 0 0 34px; padding-top: 70px; border-top: 1px solid var(--line); font-family: var(--display); font-size: clamp(24px, 3vw, 36px); }
 .words-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; text-align: left; }
 .word { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 26px 22px 24px; border-radius: 20px; background: #0E1422; border: 1px solid #1C2333; color: var(--text); text-decoration: none; overflow: hidden;
   opacity: 0; transform: translateY(26px); transition: opacity .7s calc(var(--i) * .35s), transform .7s calc(var(--i) * .35s), border-color .25s; }

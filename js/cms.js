@@ -102,7 +102,70 @@ const TC = (() => {
     if (it.sel) { const el = one(it.sel); it.def = el ? el.textContent.trim() : ''; }
   }));
 
-  const BLANK = { v: 1, minutes: 10, off: [], text: {}, quiz: {}, classes: [] };
+  /* ---------- Vrai ou faux (section Toxique) ---------- */
+  const VF = qa('#toxique .flips .flip').map((f) => {
+    const back = f.querySelector('.flip-back');
+    const txt = [...back.children].find((c) => c.tagName === 'SPAN' && !c.classList.contains('vf-res') && !c.classList.contains('vf-ans'));
+    return { el: f, txt, def: { q: f.querySelector('.flip-front p').textContent.trim(), a: f.dataset.answer,
+      big: back.querySelector('b').textContent.trim(), text: txt ? txt.textContent.trim() : '', src: back.querySelector('small').textContent.trim() } };
+  });
+
+  /* ---------- Ordre : sections et blocs ---------- */
+  // Chaque bloc a une « place » (repère invisible) : changer l'ordre = changer qui occupe quelle place.
+  const DEF_SEC = SECTIONS.map((s) => s.id);
+  SECTIONS.forEach((s) => {
+    if (s.parts.length < 2) return;
+    s.parts.forEach((p) => {
+      p.els = qa(p.sel);
+      p.slot = document.createComment('place ' + p.k);
+      if (p.els[0]) p.els[0].before(p.slot);
+    });
+  });
+  function merge(def, saved) {
+    const out = (Array.isArray(saved) ? saved : []).filter((x, i, a) => def.includes(x) && a.indexOf(x) === i);
+    def.forEach((x, i) => { if (!out.includes(x)) out.splice(Math.min(i, out.length), 0, x); });
+    return out;
+  }
+  const sectionOrder = (c) => merge(DEF_SEC, c.order.sections);
+  const partOrder = (c, s) => merge(s.parts.map((p) => p.k), c.order.parts[s.id]);
+  function applyOrder() {
+    const main = document.getElementById('content'), nav = one('.nav');
+    sectionOrder(content).forEach((id) => {
+      const sec = document.getElementById(id);
+      if (sec) main.appendChild(sec);
+      const a = nav && nav.querySelector(`a[data-section="${id}"]`);
+      if (a) nav.appendChild(a);
+    });
+    SECTIONS.forEach((s) => {
+      if (s.parts.length < 2) return;
+      const ord = partOrder(content, s).map((k) => s.parts.find((p) => p.k === k));
+      s.parts.forEach((p) => p.els.forEach((el) => el.remove()));
+      s.parts.forEach((slotOwner, i) => { const p = ord[i]; p.els.forEach((el) => slotOwner.slot.before(el)); });
+    });
+  }
+
+  /* ---------- Où une question du défi emmène ---------- */
+  function resolveTarget(t) {
+    if (!t) return null;
+    if (t.country && typeof showCountry === 'function') showCountry(t.country);
+    const a = t.anchor ? one(t.anchor) : document.body;
+    if (!a) return null;
+    if (!t.sel) return a;
+    const list = a.querySelectorAll(t.sel);
+    return list[t.idx] || list[0] || a;
+  }
+  const sectionName = (id) => { const s = SECTIONS.find((x) => x.id === id); return s ? s.name : ''; };
+  const partLabel = (k) => { for (const s of SECTIONS) { const p = s.parts.find((x) => x.k === k); if (p) return p.label; } return ''; };
+  function seenText(o) {
+    if (!o.cat) return '';
+    const [sec, part] = o.cat.split('|');
+    let t = `Vu dans « ${sectionName(sec)} »`;
+    if (part) t += `, dans « ${partLabel(part)} »`;
+    if ((o.precise || '').trim()) t += ', ' + o.precise.trim().replace(/[.\s]+$/, '');
+    return t + '.';
+  }
+
+  const BLANK = { v: 1, minutes: 10, off: [], text: {}, quiz: {}, vf: {}, order: { sections: [], parts: {} }, classes: [] };
   const normalize = (c) => {
     const o = Object.assign(clone(BLANK), c && typeof c === 'object' ? c : {});
     o.minutes = Math.max(2, Math.min(60, Math.round(+o.minutes || 10)));
@@ -110,6 +173,10 @@ const TC = (() => {
     if (!Array.isArray(o.classes)) o.classes = [];
     if (!o.text || typeof o.text !== 'object') o.text = {};
     if (!o.quiz || typeof o.quiz !== 'object') o.quiz = {};
+    if (!o.vf || typeof o.vf !== 'object') o.vf = {};
+    if (!o.order || typeof o.order !== 'object') o.order = { sections: [], parts: {} };
+    if (!Array.isArray(o.order.sections)) o.order.sections = [];
+    if (!o.order.parts || typeof o.order.parts !== 'object') o.order.parts = {};
     return o;
   };
 
@@ -125,8 +192,30 @@ const TC = (() => {
       const d = quizDefaults[i], o = content.quiz[i] || {};
       item.q = o.q || d.q;
       item.hint = o.hint || d.hint;
+      item.unit = o.unit || d.unit;
       item.answer = o.answer > 0 ? +o.answer : d.answer;
       item.fact = o.fact ? esc(o.fact) : d.fact;
+      item.src = o.src != null && o.src !== '' ? esc(o.src) : d.src;
+      item.margin = o.margin > 0 ? o.margin / 100 : 0.5;
+      // intervalle : bornes choisies à la main, sinon ± l'écart autour de la réponse
+      item.lo = o.lo !== undefined && o.lo !== '' ? +o.lo : item.answer * (1 - item.margin);
+      item.hi = o.hi !== undefined && o.hi !== '' ? +o.hi : item.answer * (1 + item.margin);
+      item.custom = (o.lo !== undefined && o.lo !== '') || (o.hi !== undefined && o.hi !== '');
+      item.seen = seenText(o) || d.seen;
+      item.go = o.target ? () => resolveTarget(o.target) || d.go() : d.go;
+    });
+  }
+  function applyVF() {
+    VF.forEach((v, i) => {
+      const o = Object.assign({}, v.def, content.vf[i] || {});
+      const f = v.el, back = f.querySelector('.flip-back');
+      f.dataset.answer = o.a === 'faux' ? 'faux' : 'vrai';
+      f.querySelector('.flip-front p').textContent = o.q || v.def.q;
+      back.querySelector('.vf-ans').textContent = f.dataset.answer.toUpperCase();
+      back.querySelector('b').textContent = o.big;
+      if (v.txt) v.txt.textContent = o.text;
+      back.querySelector('small').textContent = o.src;
+      f.classList.toggle('tc-off', content.off.includes('vf.' + i));
     });
   }
   function apply() {
@@ -144,6 +233,8 @@ const TC = (() => {
       if (el) el.textContent = (content.text[it.k] || '').trim() || it.def;
     });
     applyQuiz();
+    applyVF();
+    applyOrder();
     subs.forEach((fn) => { try { fn(content); } catch (e) { console.error(e); } });
   }
   function setContent(c, cache = true) {
@@ -154,7 +245,7 @@ const TC = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
   /* ---------- Supabase : lecture publique ---------- */
-  let lastLoad = 0, online = null;
+  let lastLoad = 0, online = null, updatedAt = null;
   async function load() {
     const ctrl = new AbortController();
     const to = setTimeout(() => ctrl.abort(), 9000);
@@ -165,6 +256,7 @@ const TC = (() => {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const rows = await r.json();
       lastLoad = Date.now(); online = true;
+      if (rows[0] && rows[0].updated_at) updatedAt = rows[0].updated_at;
       const data = rows[0] ? rows[0].data : null;
       if (data && JSON.stringify(normalize(data)) !== JSON.stringify(content)) setContent(data);
       return content;
@@ -240,6 +332,7 @@ const TC = (() => {
     if (!r.ok) throw new Error('serveur');
     const rows = await r.json().catch(() => []);
     if (!rows.length) throw new Error('droits');      // la règle RLS a refusé l'écriture
+    if (rows[0].updated_at) updatedAt = rows[0].updated_at;
     setContent(rows[0].data);
     return content;
   }
@@ -255,6 +348,9 @@ const TC = (() => {
     SECTIONS, UI_PARTS, TEXTS, BLANK,
     get content() { return content; },
     get online() { return online; },
+    get updatedAt() { return updatedAt; },
+    VF: VF.map((v) => v.def), sectionOrder, partOrder, sectionName, partLabel, seenText,
+    pick: /[?&]pick=1/.test(location.search),
     normalize, clone, load, save, login, logout, validSession,
     session: getSess,
     isOff: (k) => content.off.includes(k),
@@ -264,7 +360,7 @@ const TC = (() => {
     on(fn) { subs.push(fn); try { fn(content); } catch (e) { console.error(e); } },
     registerQuiz(Q) {
       quiz = Q;
-      quizDefaults = Q.map((x) => ({ q: x.q, hint: x.hint, answer: x.answer, fact: x.fact, unit: x.unit }));
+      quizDefaults = Q.map((x) => ({ q: x.q, hint: x.hint, answer: x.answer, fact: x.fact, unit: x.unit, src: x.src, seen: x.seen, go: x.go }));
       applyQuiz();
     },
     get quizDefaults() { return quizDefaults || []; }

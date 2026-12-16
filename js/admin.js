@@ -9,6 +9,65 @@
   const shield = (el) => el.addEventListener('keydown', (e) => e.stopPropagation());
 
   /* =====================================================================
+     0. Mini site (ouvert dans l'espace admin) : on clique sur l'endroit où
+        une question du défi doit emmener.
+     ===================================================================== */
+  if (TC.pick) {
+    document.documentElement.classList.add('tc-pickmode');
+    if ($('gate')) $('gate').remove();
+    $('hero').hidden = true;
+    document.body.classList.remove('locked');
+    const box = make('<div class="pick-box"><span></span></div>');
+    document.body.append(make('<div class="pick-banner">Survoler le site, puis cliquer sur l\'endroit où la question doit emmener.</div>'), box);
+    const TRANSIENT = /^(visible|reveal|play|on|open|win|lose|active|pop|flash|seen-flash|tc-off|paused|voted|right|veiled)$/;
+    const sectionOf = (el) => el.closest('#content > section');
+    function candidate(el) {
+      while (el && el.ownerSVGElement) el = el.ownerSVGElement;     // pas l'intérieur d'un dessin
+      while (el && el.id !== 'content' && el.closest('#content')) {
+        const r = el.getBoundingClientRect(), disp = getComputedStyle(el).display;
+        if ((!disp.startsWith('inline') || el.matches('.pin, button, a')) && r.height >= 26 && r.width >= 40) return el;
+        el = el.parentElement;
+      }
+      return null;
+    }
+    function info(el) {
+      const sec = sectionOf(el), sid = sec ? sec.id : '';
+      const s = TC.SECTIONS.find((x) => x.id === sid);
+      const part = s && s.parts.find((p) => [...document.querySelectorAll(p.sel)].some((x) => x.contains(el)));
+      const snip = (el.matches('.pin') ? 'carte : ' + el.dataset.country : (el.innerText || el.textContent || el.getAttribute('aria-label') || '')).replace(/\s+/g, ' ').trim().slice(0, 60);
+      return { sid, part: part ? part.k : '', label: [s ? s.name : '', part ? part.label : '', snip ? '« ' + snip + (snip.length >= 60 ? '…' : '') + ' »' : ''].filter(Boolean).join(' › ') };
+    }
+    function describe(el) {
+      if (el.matches('.pin[data-country]')) return { anchor: '#countryCard', sel: '', idx: 0, country: el.dataset.country };
+      if (el.id) return { anchor: '#' + CSS.escape(el.id), sel: '', idx: 0 };
+      const anc = el.parentElement.closest('[id]');
+      const sig = el.tagName.toLowerCase() + [...el.classList].filter((c) => !TRANSIENT.test(c)).map((c) => '.' + CSS.escape(c)).join('');
+      return { anchor: '#' + CSS.escape(anc.id), sel: sig, idx: Math.max(0, [...anc.querySelectorAll(sig)].indexOf(el)) };
+    }
+    let cur = null;
+    document.addEventListener('mousemove', (e) => {
+      cur = candidate(e.target);
+      box.hidden = !cur;
+      if (!cur) return;
+      const r = cur.getBoundingClientRect();
+      Object.assign(box.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
+      box.querySelector('span').textContent = info(cur).label || 'Cet endroit';
+      box.classList.toggle('below', r.top < 70);
+    });
+    window.addEventListener('scroll', () => { box.hidden = true; }, { passive: true });
+    ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((t) => window.addEventListener(t, (e) => { e.stopImmediatePropagation(); }, true));
+    window.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const el = candidate(e.target);
+      if (!el) return;
+      const i = info(el);
+      parent.postMessage({ type: 'tc-pick', target: { ...describe(el), label: i.label }, sid: i.sid, part: i.part }, '*');
+      box.classList.add('chosen');
+    }, true);
+    return;
+  }
+
+  /* =====================================================================
      1. Geste secret sur « Entrer » : moitié droite vers la droite, puis
         moitié gauche vers la gauche → un petit bouton apparaît entre les deux.
      ===================================================================== */
@@ -188,10 +247,17 @@
     s.className = 'adm-state ' + kind;
     s.querySelector('span').textContent = text;
   }
+  // Heures affichées à la minute, toujours à l'heure du Maroc (quel que soit le réglage de l'ordinateur)
+  const MA = { timeZone: 'Africa/Casablanca' };
+  const maWhen = (d) => {
+    const x = new Date(d);
+    return `le ${x.toLocaleDateString('fr-FR', { ...MA, day: 'numeric', month: 'long' })} à ${x.toLocaleTimeString('fr-FR', { ...MA, hour: '2-digit', minute: '2-digit' })}`;
+  };
   function refreshState() {
     if (saving) return;
     if (dirty()) setState('dirty', 'Modifications non enregistrées');
-    else setState('ok', TC.online === false ? 'Hors ligne · copie locale' : 'Tout est enregistré');
+    else if (TC.online === false) setState('ok', 'Hors ligne · copie locale');
+    else setState('ok', TC.updatedAt ? `Dernière modification ${maWhen(TC.updatedAt)} (heure du Maroc)` : 'Tout est enregistré');
   }
   let toastT = null;
   function toast(msg, kind = '') {
@@ -280,9 +346,8 @@
       await TC.save(draft);
       draft = TC.clone(TC.content);
       savedJSON = JSON.stringify(TC.normalize(draft));
-      const t = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       saving = false;
-      setState('ok', `Enregistré à ${t} · en ligne sur tous les appareils`);
+      setState('ok', `Enregistré ${maWhen(TC.updatedAt || Date.now())} (heure du Maroc) · en ligne partout`);
       toast('Enregistré. Le site est à jour partout.', 'good');
       $('admSave').classList.add('done'); setTimeout(() => $('admSave').classList.remove('done'), 1400);
     } catch (e) {
@@ -304,24 +369,33 @@
     refreshState();
   }
 
+  const arrows = (kind, id, n, total, sec) => `<span class="adm-arrows">
+      <button type="button" data-mv="${kind}" data-id="${id}" ${sec ? `data-sec="${sec}"` : ''} data-d="-1" ${n === 1 ? 'disabled' : ''} title="Placer avant" aria-label="Placer avant">↑</button>
+      <button type="button" data-mv="${kind}" data-id="${id}" ${sec ? `data-sec="${sec}"` : ''} data-d="1" ${n === total ? 'disabled' : ''} title="Placer après" aria-label="Placer après">↓</button></span>`;
+  const customOrder = () => draft.order.sections.length > 0 || Object.keys(draft.order.parts).length > 0;
   function panelAff() {
-    const card = (s) => {
+    const secOrd = TC.sectionOrder(draft);
+    const card = (s, n) => {
       const on = isOn(s.id);
+      const parts = (s.parts.length > 1 ? TC.partOrder(draft, s) : s.parts.map((p) => p.k)).map((k) => s.parts.find((p) => p.k === k));
       return `<article class="adm-card sec ${on ? '' : 'is-off'}">
         <div class="adm-sechead">
-          <div><span class="adm-pill">${esc(s.name)}</span><b>${esc(s.title)}</b><small>${on ? 'Section affichée' : 'Section retirée du site et du menu'}</small></div>
+          <div class="adm-ord"><span class="adm-num" title="Place dans le site">${n}</span>${arrows('sec', s.id, n, secOrd.length)}</div>
+          <div class="adm-secname"><span class="adm-pill">${esc(s.name)}</span><b>${esc(s.title)}</b><small>${on ? 'Section affichée' : 'Section retirée du site et du menu'}</small></div>
           ${sw(s.id, on, 'Section ' + s.name)}
         </div>
-        ${s.parts.length ? `<ul class="adm-parts">${s.parts.map((p) => `<li><span>${esc(p.label)}</span>${sw(p.k, isOn(p.k), p.label)}</li>`).join('')}</ul>` : '<p class="adm-mini">Section d\'un seul bloc.</p>'}
+        ${parts.length ? `<ul class="adm-parts">${parts.map((p, j) => `<li>${parts.length > 1 ? `<span class="adm-pn">${j + 1}</span>${arrows('part', p.k, j + 1, parts.length, s.id)}` : ''}<span class="adm-plabel">${esc(p.label)}</span>${sw(p.k, isOn(p.k), p.label)}</li>`).join('')}</ul>` : '<p class="adm-mini">Section d\'un seul bloc.</p>'}
         ${s.note ? `<p class="adm-mini">${esc(s.note)}</p>` : ''}
+        ${s.id === 'canva' ? '<p class="adm-mini">Retirée seulement du site vitrine : l\'entrée « Canva seul » (moitié droite) la garde toujours.</p>' : ''}
       </article>`;
     };
-    const offN = draft.off.length;
-    return `<div class="adm-head"><div><h2>Affichage</h2><p>Activé : visible sur le site. Désactivé : retiré. Une section désactivée disparaît aussi du menu.</p></div>
-      <button type="button" class="adm-btn ghost sm" data-act="allon" ${offN ? '' : 'disabled'}>Tout réactiver${offN ? ` (${offN})` : ''}</button></div>
-      <div class="adm-grid">${TC.SECTIONS.map(card).join('')}
-      <article class="adm-card sec"><div class="adm-sechead"><div><span class="adm-pill alt">Interface</span><b>Éléments fixes</b><small>Barre du haut, jauge, outils</small></div></div>
-        <ul class="adm-parts">${TC.UI_PARTS.map((p) => `<li><span>${esc(p.label)}</span>${sw(p.k, isOn(p.k), p.label)}</li>`).join('')}</ul></article>
+    const offN = draft.off.filter((k) => !k.startsWith('vf.')).length;
+    return `<div class="adm-head"><div><h2>Affichage</h2><p>Interrupteur : affiché ou retiré (une section retirée disparaît aussi du menu). Chiffres et flèches : place dans le site, de haut en bas.</p></div>
+      <div class="adm-row-acts"><button type="button" class="adm-btn ghost sm" data-act="orderdef" ${customOrder() ? '' : 'disabled'}>Ordre d'origine</button>
+      <button type="button" class="adm-btn ghost sm" data-act="allon" ${offN ? '' : 'disabled'}>Tout réactiver${offN ? ` (${offN})` : ''}</button></div></div>
+      <div class="adm-grid">${secOrd.map((id, i) => card(TC.SECTIONS.find((x) => x.id === id), i + 1)).join('')}
+      <article class="adm-card sec"><div class="adm-sechead"><div class="adm-secname"><span class="adm-pill alt">Interface</span><b>Éléments fixes</b><small>Barre du haut, jauge, outils</small></div></div>
+        <ul class="adm-parts">${TC.UI_PARTS.map((p) => `<li><span class="adm-plabel">${esc(p.label)}</span>${sw(p.k, isOn(p.k), p.label)}</li>`).join('')}</ul></article>
       </div>`;
   }
 
@@ -341,21 +415,83 @@
       <div class="adm-grid two">${TC.TEXTS.map((g) => `<article class="adm-card"><h3>${esc(g.g)}</h3>${g.items.map(field).join('')}</article>`).join('')}</div>`;
   }
 
+  const num = (x) => (x === '' || x == null || isNaN(x) ? '' : Math.round(x * 1000) / 1000);
+  const fmtN = (x) => Number(x).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+  function zoneOf(i) {
+    const d = TC.quizDefaults[i], o = draft.quiz[i] || {};
+    const a = o.answer > 0 ? +o.answer : d.answer, m = (o.margin > 0 ? o.margin : 50) / 100;
+    return { a, m, lo: o.lo !== undefined && o.lo !== '' ? +o.lo : a * (1 - m), hi: o.hi !== undefined && o.hi !== '' ? +o.hi : a * (1 + m), unit: o.unit || d.unit };
+  }
+  const zoneText = (i) => { const z = zoneOf(i); return `Réponses comptées : de ${fmtN(z.lo)} à ${fmtN(z.hi)} ${z.unit}. Le plus proche gagne 1 point, les autres dans la zone 0,5.`; };
+  const seenPrev = (i) => TC.seenText(draft.quiz[i] || {}) || TC.quizDefaults[i].seen;
+  function catOptions(cur) {
+    let h = `<option value="">Phrase d'origine</option>`;
+    TC.sectionOrder(draft).forEach((id) => {
+      const s = TC.SECTIONS.find((x) => x.id === id);
+      h += `<optgroup label="${esc(s.name)}"><option value="${s.id}" ${cur === s.id ? 'selected' : ''}>${esc(s.name)} (toute la section)</option>`;
+      s.parts.forEach((p) => { const v = s.id + '|' + p.k; h += `<option value="${v}" ${cur === v ? 'selected' : ''}>${esc(s.name)} › ${esc(p.label)}</option>`; });
+      h += '</optgroup>';
+    });
+    return h;
+  }
   function panelQuiz() {
     const defs = TC.quizDefaults;
     if (!defs.length) return '<p class="adm-mini">Le défi n\'est pas chargé.</p>';
-    return `<div class="adm-head"><div><h2>Défi : Trouve la bonne réponse</h2><p>Les 5 questions du jeu. La zone acceptée (± 50 %) se calcule toute seule à partir de la réponse.</p></div></div>
-      <div class="adm-grid two">${defs.map((d, i) => {
-        const o = draft.quiz[i] || {};
-        const v = (f, def) => (o[f] != null && o[f] !== '' ? o[f] : def);
-        return `<article class="adm-card quiz"><h3><span class="adm-qn">${i + 1}</span>Question ${i + 1}</h3>
-          <div class="adm-f"><label><span>Question</span></label><div class="adm-fi"><textarea rows="2" data-q="${i}" data-f="q">${esc(v('q', d.q))}</textarea></div></div>
-          <div class="adm-f"><label><span>Indice</span></label><div class="adm-fi"><input type="text" data-q="${i}" data-f="hint" value="${esc(v('hint', d.hint))}"></div></div>
-          <div class="adm-f"><label><span>Bonne réponse (${esc(d.unit)})</span></label><div class="adm-fi"><input type="number" min="0" step="any" data-q="${i}" data-f="answer" value="${esc(v('answer', d.answer))}"></div></div>
-          <div class="adm-f"><label><span>Explication affichée après la réponse</span></label><div class="adm-fi"><textarea rows="2" data-q="${i}" data-f="fact">${esc(v('fact', stripTags(d.fact)))}</textarea></div></div>
-          <button type="button" class="adm-btn ghost sm" data-qreset="${i}">↺ Question d'origine</button>
-        </article>`;
-      }).join('')}</div>`;
+    const quiz = defs.map((d, i) => {
+      const o = draft.quiz[i] || {}, z = zoneOf(i);
+      const v = (f, def) => (o[f] != null && o[f] !== '' ? o[f] : def);
+      const fld = (label, inner, cls = '') => `<div class="adm-f ${cls}"><label><span>${label}</span></label><div class="adm-fi">${inner}</div></div>`;
+      return `<article class="adm-card quiz"><h3><span class="adm-qn">${i + 1}</span>Question ${i + 1}<button type="button" class="adm-btn ghost sm adm-right" data-qreset="${i}">↺ D'origine</button></h3>
+        ${fld('Question', `<textarea rows="2" data-q="${i}" data-f="q">${esc(v('q', d.q))}</textarea>`)}
+        ${fld('Indice affiché sous la question', `<input type="text" data-q="${i}" data-f="hint" value="${esc(v('hint', d.hint))}">`)}
+        <div class="adm-cols">
+          ${fld('Bonne réponse', `<input type="number" min="0" step="any" data-q="${i}" data-f="answer" value="${esc(v('answer', d.answer))}">`)}
+          ${fld('Unité', `<input type="text" data-q="${i}" data-f="unit" value="${esc(v('unit', d.unit))}">`)}
+        </div>
+        <div class="adm-zone">
+          <div class="adm-cols three">
+            ${fld('Écart accepté (±)', `<span class="adm-suffix"><input type="number" min="1" max="500" step="any" data-q="${i}" data-f="margin" value="${esc(v('margin', 50))}"><em>%</em></span>`)}
+            ${fld('Compté à partir de', `<input type="number" step="any" data-q="${i}" data-f="lo" value="${esc(num(o.lo))}" placeholder="${esc(num(z.a * (1 - z.m)))}">`)}
+            ${fld('Jusqu\'à', `<input type="number" step="any" data-q="${i}" data-f="hi" value="${esc(num(o.hi))}" placeholder="${esc(num(z.a * (1 + z.m)))}">`)}
+          </div>
+          <p class="adm-zonetxt" data-zone="${i}">${esc(zoneText(i))}</p>
+        </div>
+        ${fld('Explication après la réponse', `<textarea rows="2" data-q="${i}" data-f="fact">${esc(v('fact', stripTags(d.fact)))}</textarea>`)}
+        ${fld('Source', `<input type="text" data-q="${i}" data-f="src" value="${esc(v('src', stripTags(d.src)))}">`)}
+        <div class="adm-seen">
+          <p class="adm-seen-t">Œil « Vu où ? »</p>
+          <div class="adm-cols">
+            ${fld('Catégorie', `<select data-q="${i}" data-f="cat">${catOptions(o.cat || '')}</select>`)}
+            ${fld('Précision (facultatif)', `<input type="text" data-q="${i}" data-f="precise" value="${esc(o.precise || '')}" placeholder="ex. dans le compteur « Glace perdue »" ${o.cat ? '' : 'disabled'}>`)}
+          </div>
+          <p class="adm-seenprev" data-seenprev="${i}">${esc(seenPrev(i))}</p>
+          <div class="adm-target">
+            <span class="adm-tgt-ico" aria-hidden="true">📍</span>
+            <span class="adm-tgt-txt">${o.target ? `<b>Endroit choisi</b> ${esc(o.target.label || '')}` : '<b>Endroit d\'origine</b> l\'œil emmène à l\'endroit prévu au départ'}</span>
+            <button type="button" class="adm-btn save sm" data-pick="${i}">Choisir sur le site</button>
+            ${o.target ? `<button type="button" class="adm-btn ghost sm" data-treset="${i}" title="Revenir à l'endroit d'origine">↺</button>` : ''}
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+    const vf = TC.VF.map((d, i) => {
+      const o = Object.assign({}, d, draft.vf[i] || {}), on = isOn('vf.' + i);
+      return `<article class="adm-card vf ${on ? '' : 'is-off'}"><h3><span class="adm-qn vfq">${i + 1}</span>Vrai ou faux ${i + 1}<span class="adm-right">${sw('vf.' + i, on, 'Vrai ou faux ' + (i + 1))}</span></h3>
+        <div class="adm-f"><label><span>Affirmation</span></label><div class="adm-fi"><textarea rows="2" data-vf="${i}" data-f="q">${esc(o.q)}</textarea></div></div>
+        <div class="adm-f"><label><span>Bonne réponse</span></label><div class="adm-seg">
+          <button type="button" data-vfa="${i}" data-v="vrai" class="${o.a === 'vrai' ? 'on' : ''}">Vrai</button><button type="button" data-vfa="${i}" data-v="faux" class="${o.a === 'faux' ? 'on' : ''}">Faux</button></div></div>
+        <div class="adm-cols">
+          <div class="adm-f"><label><span>Chiffre au dos</span></label><div class="adm-fi"><input type="text" data-vf="${i}" data-f="big" value="${esc(o.big)}"></div></div>
+          <div class="adm-f"><label><span>Source</span></label><div class="adm-fi"><input type="text" data-vf="${i}" data-f="src" value="${esc(o.src)}"></div></div>
+        </div>
+        <div class="adm-f"><label><span>Explication au dos</span></label><div class="adm-fi"><textarea rows="2" data-vf="${i}" data-f="text">${esc(o.text)}</textarea></div></div>
+        <button type="button" class="adm-btn ghost sm" data-vfreset="${i}">↺ D'origine</button>
+      </article>`;
+    }).join('');
+    return `<div class="adm-head"><div><h2>Défi : Trouve la bonne réponse</h2><p>Les 5 questions du jeu : réponse, zone de points, explication, et l'endroit où l'œil emmène.</p></div></div>
+      <div class="adm-grid two">${quiz}</div>
+      <div class="adm-head sub"><div><h2>Vrai ou faux ?</h2><p>Les cartes à retourner de la section Toxique.</p></div></div>
+      <div class="adm-grid two">${vf}</div>`;
   }
 
   const hoursOut = (h) => (h === '' || h == null ? '' : String(h).replace('.', ','));
@@ -456,10 +592,26 @@
       const i = t.dataset.q, f = t.dataset.f, d = TC.quizDefaults[i];
       const o = draft.quiz[i] = draft.quiz[i] || {};
       let v = t.value;
-      const def = f === 'fact' ? stripTags(d.fact) : d[f];
-      if (f === 'answer') v = v === '' ? '' : +v;
+      const DEF = { fact: stripTags(d.fact), src: stripTags(d.src), margin: 50, lo: '', hi: '', cat: '', precise: '' };
+      const def = f in DEF ? DEF[f] : d[f];
+      if (['answer', 'margin', 'lo', 'hi'].includes(f)) v = v === '' || isNaN(+v) ? '' : +v;
       if (v === '' || String(v).trim() === String(def).trim()) delete o[f]; else o[f] = v;
+      if (f === 'cat') {
+        const pr = t.closest('.adm-seen').querySelector('[data-f="precise"]');
+        pr.disabled = !o.cat;
+        if (!o.cat) { delete o.precise; pr.value = ''; }
+      }
       if (!Object.keys(o).length) delete draft.quiz[i];
+      const card = t.closest('.adm-card'), z = zoneOf(i);
+      card.querySelector(`[data-zone="${i}"]`).textContent = zoneText(i);
+      card.querySelector('[data-f="lo"]').placeholder = num(z.a * (1 - z.m));
+      card.querySelector('[data-f="hi"]').placeholder = num(z.a * (1 + z.m));
+      card.querySelector(`[data-seenprev="${i}"]`).textContent = seenPrev(i);
+    } else if (t.matches('[data-vf]')) {
+      const i = t.dataset.vf, f = t.dataset.f, d = TC.VF[i];
+      const o = draft.vf[i] = draft.vf[i] || {};
+      if (t.value.trim() === '' || t.value.trim() === d[f]) delete o[f]; else o[f] = t.value;
+      if (!Object.keys(o).length) delete draft.vf[i];
     } else if (t.matches('[data-cname]')) {
       const c = draft.classes.find((x) => x.id === selClass);
       c.name = t.value;
@@ -492,6 +644,37 @@
     } else if (t.dataset.qreset != null) {
       delete draft.quiz[t.dataset.qreset];
       render();
+    } else if (t.dataset.vfreset != null) {
+      delete draft.vf[t.dataset.vfreset];
+      render();
+    } else if (t.dataset.vfa != null) {
+      const i = t.dataset.vfa, o = draft.vf[i] = draft.vf[i] || {};
+      if (t.dataset.v === TC.VF[i].a) delete o.a; else o.a = t.dataset.v;
+      if (!Object.keys(o).length) delete draft.vf[i];
+      t.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === t));
+    } else if (t.dataset.pick != null) {
+      openPicker(+t.dataset.pick);
+    } else if (t.dataset.treset != null) {
+      const o = draft.quiz[t.dataset.treset];
+      if (o) { delete o.target; if (!Object.keys(o).length) delete draft.quiz[t.dataset.treset]; }
+      render();
+    } else if (t.dataset.mv) {
+      const d = +t.dataset.d, id = t.dataset.id;
+      const sec = t.dataset.sec && TC.SECTIONS.find((x) => x.id === t.dataset.sec);
+      const arr = sec ? TC.partOrder(draft, sec) : TC.sectionOrder(draft);
+      const def = sec ? sec.parts.map((p) => p.k) : TC.SECTIONS.map((x) => x.id);
+      const i = arr.indexOf(id), j = i + d;
+      if (j < 0 || j >= arr.length) return;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      const same = arr.join() === def.join();
+      if (sec) { if (same) delete draft.order.parts[sec.id]; else draft.order.parts[sec.id] = arr; }
+      else draft.order.sections = same ? [] : arr;
+      const keep = main.scrollTop;
+      render();
+      main.scrollTop = keep;
+      const again = main.querySelector(`[data-mv="${t.dataset.mv}"][data-id="${id}"][data-d="${d}"]`);
+      if (again && !again.disabled) again.focus({ preventScroll: true });
+      else { const other = main.querySelector(`[data-mv="${t.dataset.mv}"][data-id="${id}"][data-d="${-d}"]`); if (other) other.focus({ preventScroll: true }); }
     } else if (t.dataset.cls) {
       selClass = t.dataset.cls; render();
     } else if (t.dataset.pdel != null) {
@@ -501,7 +684,8 @@
       render();
     } else {
       switch (t.dataset.act) {
-        case 'allon': draft.off = []; render(); break;
+        case 'allon': draft.off = draft.off.filter((k) => k.startsWith('vf.')); render(); break;
+        case 'orderdef': draft.order = { sections: [], parts: {} }; render(); break;
         case 'newclass': {
           const id = newId();
           draft.classes.push({ id, name: `Classe ${draft.classes.length + 1}`, people: [{ name: '', hours: '' }] });
@@ -531,7 +715,7 @@
           });
           break;
         case 'factory':
-          if (confirm('Remettre l\'affichage, les textes, le défi et la durée par défaut ? (Les classes sont gardées.)')) {
+          if (confirm('Remettre l\'affichage, l\'ordre, les textes, le défi, le vrai ou faux et la durée par défaut ? (Les classes sont gardées.)')) {
             draft = Object.assign(TC.clone(TC.BLANK), { classes: draft.classes }); render();
             toast('Valeurs par défaut prêtes. Cliquer sur « Enregistrer » pour les appliquer.');
           }
@@ -550,11 +734,39 @@
   });
   window.addEventListener('beforeunload', (e) => { if (!adm.hidden && dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
+  /* ---------- Fenêtre « mini site » pour choisir l'endroit d'une question ---------- */
+  const picker = make(`
+  <div class="adm-picker" hidden role="dialog" aria-modal="true" aria-label="Choisir l'endroit sur le site">
+    <div class="adm-pickwin">
+      <header><div><b>Choisir l'endroit</b><small id="admPickSub"></small></div><button type="button" class="adm-x" aria-label="Fermer">×</button></header>
+      <iframe title="Mini site" id="admPickFrame"></iframe>
+    </div>
+  </div>`);
+  adm.appendChild(picker);
+  let pickFor = null;
+  function openPicker(i) {
+    pickFor = i;
+    $('admPickSub').textContent = `Question ${i + 1} : survoler le site puis cliquer sur l'endroit où l'œil doit emmener.`;
+    $('admPickFrame').src = location.href.split(/[?#]/)[0] + '?pick=1';
+    picker.hidden = false;
+  }
+  const closePicker = () => { picker.hidden = true; $('admPickFrame').src = 'about:blank'; pickFor = null; };
+  picker.querySelector('.adm-x').addEventListener('click', closePicker);
+  picker.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePicker(); });
+  window.addEventListener('message', (e) => {
+    if (pickFor === null || e.source !== $('admPickFrame').contentWindow || !e.data || e.data.type !== 'tc-pick') return;
+    const i = pickFor, o = draft.quiz[i] = draft.quiz[i] || {};
+    o.target = e.data.target;
+    if (e.data.sid) o.cat = e.data.sid + (e.data.part ? '|' + e.data.part : '');
+    setTimeout(() => { closePicker(); render(); toast('Endroit choisi : ' + (e.data.target.label || ''), 'good'); }, 350);
+  });
+
   /* =====================================================================
      4. Petit carré d'outils en bas au milieu
      ===================================================================== */
   const dock = $('dock');
   window.addEventListener('tc:start', () => { dock.hidden = false; });
+  window.addEventListener('tc:canva', () => { dock.hidden = false; });   // aussi dans l'entrée « Canva seul »
   const setDock = (open) => { dock.classList.toggle('open', open); $('dockSq').setAttribute('aria-expanded', open); };
   $('dockSq').addEventListener('click', () => setDock(!dock.classList.contains('open')));
   document.addEventListener('pointerdown', (e) => { if (!dock.contains(e.target)) setDock(false); });

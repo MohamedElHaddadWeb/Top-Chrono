@@ -98,8 +98,7 @@ function openCanvaMode() {
   $('hero').classList.remove('leaving');
   document.body.classList.add('canva-mode');
   window.scrollTo({ top: 0 });
-  // Canva retiré dans l'espace administration : on passe directement au compte à rebours
-  if (TC.isOff('canva')) $('canvaGo').click();
+  window.dispatchEvent(new Event('tc:canva'));   // le petit carré d'outils apparaît aussi ici
 }
 $('canvaGo').addEventListener('click', () => {
   if (timer.started || $('canvaGo').disabled) return;
@@ -1311,7 +1310,7 @@ function animateResults() {
       <text x="${lx.toFixed(1)}" y="${(ly + 18).toFixed(1)}" text-anchor="${anchor}" fill="${s.c}" font-size="14" font-family="Inter, sans-serif">${s.s}</text></g>`;
   });
   html += `<circle class="cyc-dot" r="7" fill="#fff"><animateMotion dur="9s" repeatCount="indefinite" path="M${C} ${C - R} A${R} ${R} 0 1 1 ${C - 0.01} ${C - R}"/></circle>
-    <text x="${C}" y="${C - 6}" text-anchor="middle" fill="#FF5A5A" font-size="54" font-weight="700" font-family="Space Grotesk, sans-serif" class="cyc-center">10:00</text>
+    <text x="${C}" y="${C - 6}" text-anchor="middle" fill="#FF5A5A" font-size="54" font-weight="700" font-family="Space Grotesk, sans-serif" class="cyc-center tc-clock">${fmtClock(DURATION)}</text>
     <text x="${C}" y="${C + 26}" text-anchor="middle" fill="#9AA6BA" font-size="16" font-family="Inter, sans-serif" class="cyc-center">et le cycle continue</text>`;
   svg.setAttribute('viewBox', '-90 -90 780 780');
   svg.innerHTML = html;
@@ -1320,7 +1319,7 @@ function animateResults() {
   }, { threshold: 0.35 }).observe($('concl'));
   new IntersectionObserver((en, obs) => {
     if (en[0].isIntersecting) { $('words').classList.add('play'); obs.disconnect(); }
-  }, { threshold: 0.3 }).observe($('words'));
+  }, { threshold: 0.3 }).observe(document.querySelector('#words .words-grid'));
 })();
 
 /* ---------- Aller voir une information, puis revenir là où on était ---------- */
@@ -1342,7 +1341,7 @@ document.querySelectorAll('.word[data-go]').forEach((w) => w.addEventListener('c
   const el = document.querySelector(w.dataset.go);
   if (!el) return;
   e.preventDefault();
-  goAndFlash(el, '‹ Retour à la conclusion', $('words'));
+  goAndFlash(el, '‹ Retour à la conclusion', document.querySelector('#words .words-grid'));
 }));
 
 /* ---------- Conclusion : prisme 3D qui tourne en continu ---------- */

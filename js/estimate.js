@@ -116,7 +116,7 @@
     $('estErr').textContent = '';
     $('estInputs').querySelectorAll('input').forEach((inp) => { inp.disabled = true; });
     // écart réel à la réponse : 230 et 210 pour 220, c'est le même écart, donc les deux marquent
-    const zLo = r.answer * (1 - MARGIN), zHi = r.answer * (1 + MARGIN);
+    const zLo = r.lo != null ? r.lo : r.answer * (1 - MARGIN), zHi = r.hi != null ? r.hi : r.answer * (1 + MARGIN);   // réglable dans l'espace administration
     const diff = vals.map((v) => Math.abs(v - r.answer));
     const ok = vals.map((v) => v >= zLo - 1e-9 && v <= zHi + 1e-9);   // hors zone = ne compte pas
     const best = Math.min(...diff.filter((_, i) => ok[i]));
@@ -170,7 +170,7 @@
       : `<span class="est-win">${winners.length > 1 ? 'Égalité : ' + names2(winners) + ' marquent' : names2(winners) + ' marque'} 1 point !</span>`;
     const half = halves.length ? `<span class="est-win half">${names2(halves)} : 0,5 point</span>` : '';
     const outN = ok.filter((x) => !x).length;
-    const rule = `<span class="est-rule">Zone acceptée (± 50 %) : de ${fmt(zLo)} à ${fmt(zHi)} ${r.unit}.${outN ? ' Réponse hors zone : non comptée.' : ''}</span>`;
+    const rule = `<span class="est-rule">Zone acceptée${r.custom ? '' : ` (± ${fmt(Math.round((r.margin || MARGIN) * 100))} %)`} : de ${fmt(zLo)} à ${fmt(zHi)} ${r.unit}.${outN ? ' Réponse hors zone : non comptée.' : ''}</span>`;
     $('estAnswer').innerHTML = `${badge}${half} ${r.fact} <span class="src">${r.src}</span>${rule}
       <span class="est-seen"><button type="button" class="est-eye" aria-label="Où cette information a-t-elle été vue ?" title="Où était-ce ?">${EYE}</button><span class="est-seen-txt" hidden>${r.seen} <em>Appuyer encore sur l’œil pour y aller.</em></span></span>`;
     $('estReveal').hidden = true; $('estNext').hidden = false;
