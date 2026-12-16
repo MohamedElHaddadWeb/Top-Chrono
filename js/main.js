@@ -261,7 +261,7 @@ function skip(ms) {
     $('pauseBtn').disabled = false;
     $('pauseBtn').textContent = 'Pause';
     document.body.classList.remove('finished');
-    $('endTitle').textContent = 'Pendant ce temps, dans le monde :';
+    $('endTitle').textContent = 'Pendant ce temps, dans le monde\u00A0:';
     Sound.startDrone();
   }
   const c = $('clock');
@@ -987,7 +987,7 @@ function loop() {
     timer.running = false;
     timer.acc = DURATION;
     $('pauseBtn').disabled = true;
-    $('endTitle').textContent = `Pendant ces ${minutesText()}, dans le monde :`;
+    $('endTitle').textContent = `Pendant ces ${minutesText()}, dans le monde\u00A0:`;
     document.body.classList.add('finished');
     Sound.alarm();
     if (!TC.isOff('fin')) $('fin').scrollIntoView({ behavior: 'smooth' });
