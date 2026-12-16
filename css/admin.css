@@ -56,7 +56,7 @@ html.adm-lock, html.adm-lock body { overflow: hidden !important; }
 .diff-game.veiled #diffHint, .diff-game.veiled #diffReveal { opacity: .4; pointer-events: none; }
 
 /* ----- Petit carré d'outils : à droite, à mi-hauteur ----- */
-.dock { position: fixed; right: 6px; top: 50%; transform: translateY(-50%); z-index: 70; display: flex; flex-direction: row; align-items: center; gap: 8px; pointer-events: none; }
+.dock { position: fixed; left: 30px; top: 50%; transform: translateY(-50%); z-index: 70; display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; pointer-events: none; }
 .dock-sq { pointer-events: auto; }
 .dock-sq {
   width: 14px; height: 14px; padding: 0; border: 0; border-radius: 3px; background: #fff; opacity: .28;
@@ -67,7 +67,7 @@ html.adm-lock, html.adm-lock body { overflow: hidden !important; }
 .dock-bar {
   display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 16px; background: rgba(13, 20, 36, .92); border: 1px solid #2A3348;
   box-shadow: 0 16px 40px rgba(0, 0, 0, .55); backdrop-filter: blur(10px);
-  opacity: 0; transform: translateX(10px) scale(.9); pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.2, .9, .3, 1.2);
+  opacity: 0; transform: translateX(-10px) scale(.9); pointer-events: none; transition: opacity .2s, transform .25s cubic-bezier(.2, .9, .3, 1.2);
 }
 .dock.open .dock-bar { opacity: 1; transform: none; pointer-events: auto; }
 .dock-bar button { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 12px; border: 0; background: transparent; font-size: 22px; line-height: 1; }
